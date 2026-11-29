@@ -1255,7 +1255,7 @@ function botCard(b){
  const processActive=b.state==="running";
  const presence=String(b.discordStatus?.status||"");
  const customRunning=b.projectType==="custom"&&processActive&&!online;
- const statusText=online?"ONLINE":(
+ const statusText=b.hostingSuspended?"PLANO SUSPENSO":(online?"ONLINE":(
   presence==="token_error"?"TOKEN INVÁLIDO":
   presence==="intents_error"?"INTENTS PENDENTES":
   presence==="reconnecting"?"RECONECTANDO":
@@ -1263,7 +1263,7 @@ function botCard(b){
   customRunning?"PROCESSO ATIVO":
   processActive?"AGUARDANDO DISCORD":
   b.hostingDeploymentId?"OFFLINE":"RASCUNHO"
- );
+ ));
  const statusClass=online?"pill-online":(customRunning?"pill-running":"pill-offline");
  const allocation=b.runtimeInfo?.resources||{};
  const safeId=escapeHtml(b.id);
@@ -1271,11 +1271,12 @@ function botCard(b){
   '<div class="dashboard-bot-avatar"><svg class="bz-emoji" aria-hidden="true" viewBox="0 0 64 64"><use href="#bz-fox"></use></svg></div>'+
   '<div class="dashboard-bot-main"><div class="dashboard-bot-title"><strong>'+escapeHtml(b.name||"Projeto sem nome")+'</strong><span class="status-pill '+statusClass+'"><i></i>'+statusText+'</span></div>'+
   '<div class="dashboard-bot-meta">'+(b.projectType==="custom"?"MEU BOT · CÓDIGO IMPORTADO":(b.modules?.template_pronto?"BOT PRONTO · PAINÉIS AZUIS":"BOT INICIAL · MODELO ORIGINAL"))+' · '+escapeHtml(b.runtime==="python"?"Python":"Node.js")+' · '+(b.hostingDeploymentId?"Implantado":"Ainda não publicado")+' · '+(b.hasDiscordToken?"Token salvo e protegido":"Token pendente")+'</div>'+
+  (b.hostingSuspended?'<div class="notice error" style="margin-top:10px">O provedor bloqueou a inicialização por situação do plano ou renovação. Seus arquivos continuam preservados. <a href="https://bot-hosting.net/" target="_blank" rel="noopener noreferrer">Abrir Bot-Hosting para regularizar</a>.</div>':'')+
   '<div class="dashboard-bot-stats"><span><b>CPU ALOCADA</b><small>'+(allocation.cpuPercent!=null?escapeHtml(String(allocation.cpuPercent))+"%":"—")+'</small></span><span><b>RAM ALOCADA</b><small>'+(allocation.ramMB!=null?escapeHtml(String(allocation.ramMB))+" MB":"—")+'</small></span><span><b>ARMAZENAMENTO</b><small>'+(allocation.storageMB!=null?escapeHtml(String(allocation.storageMB))+" MB":"—")+'</small></span></div></div>'+
   '<div class="dashboard-bot-actions">'+
-   '<button class="bot-action action-start" data-bot-power="start" data-bot-id="'+safeId+'" '+(online?"disabled":"")+'><span>▶</span>Iniciar</button>'+
+   '<button class="bot-action action-start" data-bot-power="start" data-bot-id="'+safeId+'" '+(online||b.hostingSuspended?"disabled":"")+'><span>▶</span>Iniciar</button>'+
    '<button class="bot-action action-config" data-config-bot="'+safeId+'"><span>＋</span>Token / módulos</button>'+
-   '<button class="bot-action action-restart" data-bot-power="restart" data-bot-id="'+safeId+'" '+(!b.hostingDeploymentId?"disabled":"")+'><span>↻</span>Reiniciar</button>'+
+   '<button class="bot-action action-restart" data-bot-power="restart" data-bot-id="'+safeId+'" '+(!b.hostingDeploymentId||b.hostingSuspended?"disabled":"")+'><span>↻</span>Reiniciar</button>'+
    '<button class="bot-action action-stop" data-bot-power="stop" data-bot-id="'+safeId+'" '+(!b.hostingDeploymentId||!processActive||(b.hostingProvider==="bot-hosting"&&!state.hosting)?"disabled":"")+'><span>■</span>Parar</button>'+
    '<button class="bot-action action-more" data-openbot="'+safeId+'"><span>•••</span>Mais</button>'+
    '<button class="bot-action action-delete" data-delete-bot="'+safeId+'"><span>×</span>Excluir</button>'+
@@ -2952,7 +2953,10 @@ async function refreshBotPower(id,action,button){
   toast(action==="stop"?"Parada solicitada.":result.discordOnline?"Bot conectado ao Discord.":result.state==="running"&&currentBot?.projectType==="custom"?"Processo iniciado. Confira os logs para confirmar a conexão do seu código com o Discord.":result.state==="running"?"Container ativo; aguardando confirmação do Discord.":"Comando enviado à hospedagem.");
   await loadBots();
   if(state.view==="overview")loadDashboardPanels();
- }catch(err){toast(err.message)}
+ }catch(err){
+  toast(err.message);
+  await loadBots();
+ }
  finally{if(button){button.disabled=false;button.classList.remove("is-loading")}}
 }
 async function loadDashboardPanels(){
