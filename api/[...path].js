@@ -5218,7 +5218,32 @@ export async function onRequest(context) {
             deploymentId,
             discordBotId: botId || null,
             commandsSynced: Number(discordStatus?.commandsRegistered || 0),
-            commandsTotal: Number(discordStatus?.commandsT          const rawMessage = String(error?.message || "");
+            commandsTotal: Number(discordStatus?.commandsTotal || 0),
+            commandsSyncedGuilds: Number(discordStatus?.commandsSyncedGuilds || 0),
+            commandSyncErrors: Array.isArray(discordStatus?.commandSyncErrors) ? discordStatus.commandSyncErrors : [],
+            scheduled: false,
+            scheduleActiveNow: scheduleAllowed,
+            botOnlineNow: discordOnline,
+            discordOnline,
+            discordStatus: discordStatus ? {
+              status: discordStatus.status,
+              updatedAt: discordStatus.updatedAt || null,
+              guilds: Number(discordStatus.guilds || 0),
+              commandsTotal: Number(discordStatus.commandsTotal || 0),
+              commandsRegistered: Number(discordStatus.commandsRegistered || 0),
+              commandsSyncedGuilds: Number(discordStatus.commandsSyncedGuilds || 0),
+              commandSyncErrors: Array.isArray(discordStatus.commandSyncErrors) ? discordStatus.commandSyncErrors : [],
+              error: discordStatus.error || null
+            } : null,
+            logs,
+            hint: signal === "stop"
+              ? "O processo foi parado na hospedagem."
+              : (discordOnline
+                ? "O CAOS confirmou a conexão e a publicação dos comandos no Discord."
+                : (result.hint || "Inicialização solicitada. Acompanhe a instalação, o login no Discord e a publicação dos comandos nos logs."))
+          });
+        } catch (error) {
+          const rawMessage = String(error?.message || "");
           const hostingSuspended = bot.hosting_provider === "bot-hosting" &&
             /deployment is suspended|this deployment is suspended|deployment.{0,50}suspended/i.test(rawMessage);
           if (hostingSuspended) {
@@ -5234,27 +5259,6 @@ export async function onRequest(context) {
               error: "O Bot-Hosting suspendeu esta implantação por pendência de renovação ou cobrança. Se sua conta estiver no Free, use Renovar no painel; em um plano pago, regularize a cobrança. Depois que o provedor reativar a conta, os deployments voltam a aceitar comandos automaticamente. Os arquivos do bot não foram alterados."
             }, 409);
           }
-          const noSlots = /HTTP 402\\b|all slots|plan.*in use|slots.*use/i.test(rawMessage);
-          return reply({
-            ok: false,
-            code: noSlots ? "free_hosting_capacity_full" : "provider_action_failed",
-            error: noSlots
-              ? "A hospedagem gratuita atual está sem vagas (HTTP 402). O Estúdio não vai contratar plano pago nem mexer nos seus outros bots. Tente novamente quando uma vaga gratuita estiver disponível; seus arquivos e configurações continuam preservados."
-              : (rawMessage || "Falha ao controlar o bot na hospedagem.")
-          }, noSlots ? 402 : 502);discordStatus.commandsRegistered || 0),
-              commandsSyncedGuilds: Number(discordStatus.commandsSyncedGuilds || 0),
-              commandSyncErrors: Array.isArray(discordStatus.commandSyncErrors) ? discordStatus.commandSyncErrors : [],
-              error: discordStatus.error || null
-            } : null,
-            logs,
-            hint: signal === "stop"
-              ? "O processo foi parado na hospedagem."
-              : (discordOnline
-                ? "O CAOS confirmou a conexão e a publicação de comandos no Discord."
-                : (result.hint || "Inicialização solicitada. Acompanhe a instalação, o login no Discord e a publicação dos comandos nos logs."))
-          });
-        } catch (error) {
-          const rawMessage = String(error?.message || "");
           const noSlots = /HTTP 402\b|all slots|plan.*in use|slots.*use/i.test(rawMessage);
           return reply({
             ok: false,
