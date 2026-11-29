@@ -4797,6 +4797,8 @@ export async function onRequest(context) {
         let state = bot.state || "draft";
         let runtimeInfo = null;
         let discordStatus = null;
+        let hostingBillingStatus = null;
+        let hostingSuspended = false;
         if (bot.hosting_provider === "discloud" && bot.provider_app_id) {
           try {
             const token = await providerTokenForPool(user.id, "discloud", env);
@@ -4859,13 +4861,34 @@ export async function onRequest(context) {
           }
         } else if (bot.hosting_deployment_id) {
           try {
-            runtimeInfo = await hostRequest(user.id, env, "/deployments/" + encodeURIComponent(bot.hosting_deployment_id) + "/diagnose?waitSeconds=0");
-            state = runtimeInfo.state || state;
+            const deploymentMeta = await hostRequest(user.id, env, "/deployments/" + encodeURIComponent(bot.hosting_deployment_id));
+            hostingBillingStatus = String(deploymentMeta.status || deploymentMeta.deployment?.status || "").trim().toLowerCase();
+            hostingSuspended = /suspend|past_due|unpaid|payment_failed|expired/.test(hostingBillingStatus);
           } catch (error) {
-            runtimeInfo = { error: error.message };
+            // A temporary metadata failure must not be mistaken for a billing suspension.
+          }
+          if (hostingSuspended) {
+            state = "stopped";
+            runtimeInfo = {
+              suspended: true,
+              status: hostingBillingStatus,
+              hint: "O Bot-Hosting suspendeu esta implantação por situação do plano ou da renovação."
+            };
+          } else {
+            try {
+              runtimeInfo = await hostRequest(user.id, env, "/deployments/" + encodeURIComponent(bot.hosting_deployment_id) + "/diagnose?waitSeconds=0");
+              state = runtimeInfo.state || state;
+            } catch (error) {
+              runtimeInfo = { error: error.message };
+              if (/deployment is suspended|this deployment is suspended/i.test(String(error?.message || ""))) {
+                hostingSuspended = true;
+                state = "stopped";
+                runtimeInfo = { suspended: true, status: hostingBillingStatus || "suspended", error: error.message };
+              }
+            }
           }
           const customProjectMode = bot.project_type === "custom" || !!bot.custom_project;
-          discordStatus = customProjectMode ? null : await readDiscordRuntimeStatus(user.id, env, bot.hosting_deployment_id);
+          discordStatus = customProjectMode || hostingSuspended ? null : await readDiscordRuntimeStatus(user.id, env, bot.hosting_deployment_id);
         }
         const scheduleAllowed = true;
         const discordOnline = state === "running" && recentDiscordStatus(discordStatus);
@@ -4879,6 +4902,9 @@ export async function onRequest(context) {
           hostingDeploymentId: bot.provider_app_id || bot.hosting_deployment_id || null,
           hostingProvider: bot.hosting_provider || "bot-hosting",
           providerAppId: bot.provider_app_id || null,
+          hostingSuspended,
+          hostingBillingStatus,
+          recoveryUrl: hostingSuspended ? "https://bot-hosting.net/" : null,
           scheduleEnabled: !!bot.schedule_enabled,
           scheduleActiveNow: scheduleAllowed,
           botOnlineNow: discordOnline,
@@ -5192,19 +5218,30 @@ export async function onRequest(context) {
             deploymentId,
             discordBotId: botId || null,
             commandsSynced: Number(discordStatus?.commandsRegistered || 0),
-            commandsTotal: Number(discordStatus?.commandsTotal || 0),
-            commandsSyncedGuilds: Number(discordStatus?.commandsSyncedGuilds || 0),
-            commandSyncErrors: Array.isArray(discordStatus?.commandSyncErrors) ? discordStatus.commandSyncErrors : [],
-            scheduled: false,
-            scheduleActiveNow: scheduleAllowed,
-            botOnlineNow: discordOnline,
-            discordOnline,
-            discordStatus: discordStatus ? {
-              status: discordStatus.status,
-              updatedAt: discordStatus.updatedAt || null,
-              guilds: Number(discordStatus.guilds || 0),
-              commandsTotal: Number(discordStatus.commandsTotal || 0),
-              commandsRegistered: Number(discordStatus.commandsRegistered || 0),
+            commandsTotal: Number(discordStatus?.commandsT          const rawMessage = String(error?.message || "");
+          const hostingSuspended = bot.hosting_provider === "bot-hosting" &&
+            /deployment is suspended|this deployment is suspended|deployment.{0,50}suspended/i.test(rawMessage);
+          if (hostingSuspended) {
+            await env.DB.prepare("UPDATE bots SET state='stopped',updated_at=? WHERE id=? AND user_id=? AND hosting_deployment_id=?")
+              .bind(Date.now(), id, user.id, deploymentId).run();
+            return reply({
+              ok: false,
+              code: "hosting_plan_suspended",
+              action: signal,
+              state: "stopped",
+              deploymentId,
+              recoveryUrl: "https://bot-hosting.net/",
+              error: "O Bot-Hosting suspendeu esta implantação por pendência de renovação ou cobrança. Se sua conta estiver no Free, use Renovar no painel; em um plano pago, regularize a cobrança. Depois que o provedor reativar a conta, os deployments voltam a aceitar comandos automaticamente. Os arquivos do bot não foram alterados."
+            }, 409);
+          }
+          const noSlots = /HTTP 402\\b|all slots|plan.*in use|slots.*use/i.test(rawMessage);
+          return reply({
+            ok: false,
+            code: noSlots ? "free_hosting_capacity_full" : "provider_action_failed",
+            error: noSlots
+              ? "A hospedagem gratuita atual está sem vagas (HTTP 402). O Estúdio não vai contratar plano pago nem mexer nos seus outros bots. Tente novamente quando uma vaga gratuita estiver disponível; seus arquivos e configurações continuam preservados."
+              : (rawMessage || "Falha ao controlar o bot na hospedagem.")
+          }, noSlots ? 402 : 502);discordStatus.commandsRegistered || 0),
               commandsSyncedGuilds: Number(discordStatus.commandsSyncedGuilds || 0),
               commandSyncErrors: Array.isArray(discordStatus.commandSyncErrors) ? discordStatus.commandSyncErrors : [],
               error: discordStatus.error || null
