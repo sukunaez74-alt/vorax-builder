@@ -141,23 +141,34 @@ async function emailCodeHash(email,purpose,code,env) {
   const digest=await crypto.subtle.digest("SHA-256",input);
   return Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join("");
 }
+async function emailServiceReady(env) {
+  if(!env.EMAIL_SERVICE_URL||!env.EMAIL_SERVICE_TOKEN)return false;
+  try {
+    const response=await fetch(env.EMAIL_SERVICE_URL,{
+      method:"GET",
+      headers:{authorization:"Bearer "+env.EMAIL_SERVICE_TOKEN,accept:"application/json"},
+      cache:"no-store",
+      signal:AbortSignal.timeout(12000)
+    });
+    const data=await response.json().catch(()=>({}));
+    return response.ok&&data.ok===true&&data.configured===true;
+  } catch { return false; }
+}
 async function sendStudioEmail(env,to,subject,html) {
-  const settings=await emailSenderSettings(env);
-  if(!settings?.api_key_enc||!settings?.from_email)throw new Error("O envio de e-mail ainda não foi configurado pelo administrador.");
-  const key=await decryptSecret(settings.api_key_enc,env);
-  const response=await fetch("https://api.resend.com/emails",{
+  if(!env.EMAIL_SERVICE_URL||!env.EMAIL_SERVICE_TOKEN)throw new Error("O serviço de e-mail do BLACK ZONE ADM ainda não está conectado.");
+  const response=await fetch(env.EMAIL_SERVICE_URL,{
     method:"POST",
-    headers:{authorization:"Bearer "+key,"content-type":"application/json",accept:"application/json"},
-    body:JSON.stringify({from:settings.from_email,to:[to],subject,html}),
-    signal:AbortSignal.timeout(15000)
+    headers:{authorization:"Bearer "+env.EMAIL_SERVICE_TOKEN,"content-type":"application/json",accept:"application/json"},
+    body:JSON.stringify({to,subject,html}),
+    cache:"no-store",
+    signal:AbortSignal.timeout(20000)
   });
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||!data.id)throw new Error(data.message||data.error||"O serviço de e-mail não confirmou o envio.");
+  if(!response.ok||!data.id)throw new Error(data.error||data.message||"O BLACK ZONE ADM não confirmou o envio do e-mail.");
   return data;
 }
 async function issueEmailVerification(env,{email,purpose,userId=null,payload=null}) {
-  const settings=await emailSenderSettings(env);
-  if(!settings?.api_key_enc||!settings?.from_email)throw new Error("A verificação por e-mail ainda não está disponível. O administrador precisa configurar o envio de mensagens.");
+  if(!(await emailServiceReady(env)))throw new Error("O serviço de e-mail ainda não está configurado no BLACK ZONE ADM. O administrador precisa configurar e testar o Resend.");
   const now=Date.now();
   const previous=await env.DB.prepare("SELECT sent_at,window_started_at,send_count,payload FROM email_verifications WHERE email=? AND purpose=?").bind(email,purpose).first();
   if(previous&&now-Number(previous.sent_at)<60000)throw new Error("Aguarde 60 segundos antes de solicitar outro código.");
@@ -2796,13 +2807,7 @@ export async function onRequest(context) {
         if (!databaseQuery) databaseError = "A consulta de teste não retornou o valor esperado.";
       } catch (error) { databaseError = error?.message || "A consulta ao banco falhou."; }
     }
-    let emailVerificationConfigured = false;
-    if (env.DB) {
-      try {
-        const sender = await emailSenderSettings(env);
-        emailVerificationConfigured = !!(sender?.api_key_enc && sender?.from_email);
-      } catch {}
-    }
+    const emailVerificationConfigured = await emailServiceReady(env);
     let oauth = { clientId: "", clientSecret: "" };
     try { oauth = await discordOAuthCredentials(env); } catch {}
     const secretsConfigured = {
@@ -2865,23 +2870,6 @@ export async function onRequest(context) {
       if(duplicate)return reply({error:"Este e-mail ou nome de usuário já está cadastrado."},409);
       try {
         const passwordHash=await hashPassword(password);
-        // Bootstrap seguro: somente a primeira conta, enquanto não há administrador
-        // nem remetente de e-mail, pode entrar para configurar o envio do código.
-        const appState=await env.DB.prepare("SELECT owner_user_id FROM app_state WHERE id='main'").first();
-        const existingUsers=await env.DB.prepare("SELECT count(*)::int AS total FROM users").first();
-        const mailSettings=await emailSenderSettings(env);
-        if(!appState?.owner_user_id&&Number(existingUsers?.total||0)===0&&!(mailSettings?.api_key_enc&&mailSettings?.from_email)){
-          const id=randomToken(16),now=Date.now();
-          await env.DB.prepare("INSERT INTO users (id,name,username,email,password_hash,role,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)")
-            .bind(id,name,username,email,passwordHash,"member",null,now).run();
-          const role=await claimOwner(id,env);
-          if(role==="owner"){
-            const user=await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(id).first();
-            const session=await createSession(id,env);
-            return reply({user:publicUser(user),bootstrapOwner:true,message:"Primeira conta criada como administradora. Configure o envio de e-mail antes de liberar novos cadastros."},201,{"set-cookie":session});
-          }
-          await env.DB.prepare("DELETE FROM users WHERE id=?").bind(id).run();
-        }
         const result=await issueEmailVerification(env,{email,purpose:"register",payload:{name,username,passwordHash}});
         return reply({ok:true,...result,message:"Código enviado. Digite o código recebido para concluir seu cadastro."});
       } catch(error) { return reply({error:error.message||"Não consegui enviar o código."},503); }
@@ -2933,9 +2921,9 @@ export async function onRequest(context) {
 
     if (path === "/admin/minecraft/config" && request.method === "GET") {
       const auth=await requireUser(request,env);if(auth.error)return auth.error;if(!ownerOnly(auth.user))return reply({error:"Acesso restrito ao administrador."},403);
-      const [mail,mc]=await Promise.all([emailSenderSettings(env),minecraftSettings(env)]);
+      const mc=await minecraftSettings(env);
       const loaderConfigs=minecraftJsonObject(mc?.loader_configs,{});
-      return reply({emailConfigured:!!(mail?.api_key_enc&&mail?.from_email),fromEmail:mail?.from_email||"",minecraftConfigured:minecraftConfigReady(mc),
+      return reply({minecraftConfigured:minecraftConfigReady(mc),
         panelUrl:mc?.panel_url||"",panelKeyConfigured:!!mc?.application_key_enc,clientApiKeyConfigured:!!mc?.client_api_key_enc,
         loaderConfigs,eggId:mc?.egg_id||"",allocationId:mc?.allocation_id||"",
         dockerImage:mc?.docker_image||"ghcr.io/pterodactyl/yolks:java_21",startupCommand:mc?.startup_command||"java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}",
@@ -2946,7 +2934,6 @@ export async function onRequest(context) {
     if (path === "/admin/minecraft/config" && request.method === "POST") {
       const auth=await requireUser(request,env);if(auth.error)return auth.error;if(!ownerOnly(auth.user))return reply({error:"Acesso restrito ao administrador."},403);
       const b=await body(request),now=Date.now();
-      const fromEmail=String(b.fromEmail||"").trim(),mailKey=String(b.resendApiKey||"").trim();
       const old=await minecraftSettings(env);
       const panelUrl=String(b.panelUrl||old?.panel_url||"").trim().replace(/\/+$/,""),panelKey=String(b.panelApplicationKey||"").trim();
       const clientApiKey=String(b.panelClientApiKey||"").trim();
@@ -2954,14 +2941,6 @@ export async function onRequest(context) {
       const eggId=Number(b.eggId||old?.egg_id||0),allocationId=Number(b.allocationId||old?.allocation_id||0);
       const memory=Number(b.memoryMb||old?.memory_mb||2048),disk=Number(b.diskMb||old?.disk_mb||10240),cpu=Number(b.cpuPercent||old?.cpu_percent||200),maxServers=Number(b.maxServersPerUser||old?.max_servers_per_user||1);
       const loaderConfigs=minecraftJsonObject(b.loaderConfigs,minecraftJsonObject(old?.loader_configs,{}));
-      if(mailKey||fromEmail){
-        if(!/^.+<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>$|^[^<>\s]+@[^<>\s]+\.[^<>\s]+$/.test(fromEmail))return reply({error:"Informe um remetente válido, de preferência no formato Nome <email@seudominio.com>."},400);
-        if(mailKey.length<20&&!(await emailSenderSettings(env))?.api_key_enc)return reply({error:"Informe a chave de API do Resend."},400);
-        const old=await emailSenderSettings(env);
-        const enc=mailKey?await encryptSecret(mailKey,env):old?.api_key_enc;
-        await env.DB.prepare("INSERT INTO email_sender_settings (id,owner_user_id,api_key_enc,from_email,updated_at) VALUES ('main',?,?,?,?) ON CONFLICT (id) DO UPDATE SET api_key_enc=EXCLUDED.api_key_enc,from_email=EXCLUDED.from_email,updated_at=EXCLUDED.updated_at")
-          .bind(auth.user.id,enc,fromEmail,now).run();
-      }
       if(panelUrl||panelKey||clientApiKey||eggId||allocationId||b.loaderConfigs){
         if(!/^https:\/\//i.test(panelUrl)||!Number.isInteger(eggId)||eggId<1||!Number.isInteger(allocationId)||allocationId<1)
           return reply({error:"Informe a URL HTTPS do painel, Egg ID e Allocation ID."},400);
