@@ -2865,6 +2865,22 @@ export async function onRequest(context) {
       if(duplicate)return reply({error:"Este e-mail ou nome de usuário já está cadastrado."},409);
       try {
         const passwordHash=await hashPassword(password);
+        // Bootstrap seguro: somente a primeira conta, enquanto não há administrador
+        // nem remetente de e-mail, pode entrar para configurar o envio do código.
+        const appState=await env.DB.prepare("SELECT owner_user_id FROM app_state WHERE id='main'").first();
+        const mailSettings=await emailSenderSettings(env);
+        if(!appState?.owner_user_id&&!(mailSettings?.api_key_enc&&mailSettings?.from_email)){
+          const id=randomToken(16),now=Date.now();
+          await env.DB.prepare("INSERT INTO users (id,name,username,email,password_hash,role,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)")
+            .bind(id,name,username,email,passwordHash,"member",null,now).run();
+          const role=await claimOwner(id,env);
+          if(role==="owner"){
+            const user=await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(id).first();
+            const session=await createSession(id,env);
+            return reply({user:publicUser(user),bootstrapOwner:true,message:"Primeira conta criada como administradora. Configure o envio de e-mail antes de liberar novos cadastros."},201,{"set-cookie":session});
+          }
+          await env.DB.prepare("DELETE FROM users WHERE id=?").bind(id).run();
+        }
         const result=await issueEmailVerification(env,{email,purpose:"register",payload:{name,username,passwordHash}});
         return reply({ok:true,...result,message:"Código enviado. Digite o código recebido para concluir seu cadastro."});
       } catch(error) { return reply({error:error.message||"Não consegui enviar o código."},503); }
@@ -2918,7 +2934,7 @@ export async function onRequest(context) {
       const auth=await requireUser(request,env);if(auth.error)return auth.error;if(!ownerOnly(auth.user))return reply({error:"Acesso restrito ao administrador."},403);
       const [mail,mc]=await Promise.all([emailSenderSettings(env),minecraftSettings(env)]);
       const loaderConfigs=minecraftJsonObject(mc?.loader_configs,{});
-      return reply({emailConfigured:!!mail?.api_key_enc,fromEmail:mail?.from_email||"",minecraftConfigured:minecraftConfigReady(mc),
+      return reply({emailConfigured:!!(mail?.api_key_enc&&mail?.from_email),fromEmail:mail?.from_email||"",minecraftConfigured:minecraftConfigReady(mc),
         panelUrl:mc?.panel_url||"",panelKeyConfigured:!!mc?.application_key_enc,clientApiKeyConfigured:!!mc?.client_api_key_enc,
         loaderConfigs,eggId:mc?.egg_id||"",allocationId:mc?.allocation_id||"",
         dockerImage:mc?.docker_image||"ghcr.io/pterodactyl/yolks:java_21",startupCommand:mc?.startup_command||"java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}",
