@@ -734,23 +734,32 @@ document.querySelectorAll(".site-nav a").forEach(a=>a.addEventListener("click",(
 
 /* data-minecraft-delegates */
 document.addEventListener("submit",async e=>{
+ if(e.target?.id==="mcAdminEmailForm"){
+  e.preventDefault();const form=e.target,fd=new FormData(form),note=$("#mcAdminEmailNotice");
+  try{
+   await api("/admin/minecraft/config",{method:"POST",body:JSON.stringify({resendApiKey:fd.get("resendApiKey"),fromEmail:fd.get("fromEmail")})});
+   if(note){note.className="notice ok mc-full";note.textContent="Configuração de e-mail salva com segurança. Agora teste o envio.";}
+   form.elements.namedItem("resendApiKey").value="";
+  }catch(error){if(note){note.className="notice error mc-full";note.textContent=error.message||"Falha ao salvar o e-mail.";} }
+  return;
+ }
  if(e.target?.id!=="mcAdminConfigForm")return;
  e.preventDefault();const form=e.target,fd=new FormData(form),note=$("#mcAdminNotice");
  try{
   const environment=JSON.parse(String(fd.get("environment")||"{}"));
   const loaderConfigs=JSON.parse(String(fd.get("loaderConfigs")||"{}"));
-  const payload={resendApiKey:fd.get("resendApiKey"),fromEmail:fd.get("fromEmail"),panelUrl:fd.get("panelUrl"),panelApplicationKey:fd.get("panelApplicationKey"),panelClientApiKey:fd.get("panelClientApiKey"),loaderConfigs,eggId:Number(fd.get("eggId")),allocationId:Number(fd.get("allocationId")),dockerImage:fd.get("dockerImage"),startupCommand:fd.get("startupCommand"),environment,versionEnv:fd.get("versionEnv"),memoryMb:Number(fd.get("memoryMb")),diskMb:Number(fd.get("diskMb")),cpuPercent:Number(fd.get("cpuPercent")),maxServersPerUser:Number(fd.get("maxServersPerUser"))};
+  const payload={panelUrl:fd.get("panelUrl"),panelApplicationKey:fd.get("panelApplicationKey"),panelClientApiKey:fd.get("panelClientApiKey"),loaderConfigs,eggId:Number(fd.get("eggId")),allocationId:Number(fd.get("allocationId")),dockerImage:fd.get("dockerImage"),startupCommand:fd.get("startupCommand"),environment,versionEnv:fd.get("versionEnv"),memoryMb:Number(fd.get("memoryMb")),diskMb:Number(fd.get("diskMb")),cpuPercent:Number(fd.get("cpuPercent")),maxServersPerUser:Number(fd.get("maxServersPerUser"))};
   await api("/admin/minecraft/config",{method:"POST",body:JSON.stringify(payload)});
-  if(note){note.className="notice ok mc-full";note.textContent="Configurações salvas com segurança. Agora execute os testes.";}
-  form.elements.namedItem("resendApiKey").value="";form.elements.namedItem("panelApplicationKey").value="";form.elements.namedItem("panelClientApiKey").value="";
+  if(note){note.className="notice ok mc-full";note.textContent="Configurações do Minecraft salvas com segurança.";}
+  form.elements.namedItem("panelApplicationKey").value="";form.elements.namedItem("panelClientApiKey").value="";
  }catch(error){if(note){note.className="notice error mc-full";note.textContent=error.message||"Falha ao salvar.";} }
 });
 document.addEventListener("click",async e=>{
  const button=e.target.closest("[data-minecraft-action],#mcAdminTestEmail,#mcAdminTestPanel");
  if(!button)return;
  if(button.id==="mcAdminTestEmail"||button.id==="mcAdminTestPanel"){
-  const note=$("#mcAdminNotice");button.disabled=true;
-  try{const result=await api(button.id==="mcAdminTestEmail"?"/admin/minecraft/test-email":"/admin/minecraft/test-panel",{method:"POST",body:"{}"});if(note){note.className="notice ok mc-full";note.textContent=result.message;}}
+  const isEmail=button.id==="mcAdminTestEmail",note=$(isEmail?"#mcAdminEmailNotice":"#mcAdminNotice");button.disabled=true;
+  try{const result=await api(isEmail?"/admin/minecraft/test-email":"/admin/minecraft/test-panel",{method:"POST",body:"{}"});if(note){note.className="notice ok mc-full";note.textContent=result.message;}}
   catch(error){if(note){note.className="notice error mc-full";note.textContent=error.message||"Falha no teste.";}}
   finally{button.disabled=false;}
   return;
@@ -911,6 +920,7 @@ $("#registerForm").addEventListener("submit",async e=>{
  pendingRegistrationEmail=String(f.get("email")||"").trim().toLowerCase();
  try{
   const r=await api("/register/start",{method:"POST",body:JSON.stringify({name:f.get("name"),username:f.get("username"),email:pendingRegistrationEmail,password:f.get("password")})});
+  if(r.user){state.user=r.user;showApp();toast(r.message||"Primeira conta administradora criada. Configure o envio de e-mail.");return;}
   $("#registerForm").classList.add("hidden");
   $("#registerCodePane").classList.remove("hidden");
   $("#registerCodeTarget").textContent="Código enviado para "+(r.maskedEmail||pendingRegistrationEmail)+". Ele expira em 10 minutos.";
@@ -958,13 +968,16 @@ function minecraftView(){
  '<div class="mc-consent hidden" id="minecraftConsent" role="dialog" aria-modal="true" aria-labelledby="mcConsentTitle"><div class="mc-consent-card"><div class="mc-kicker">CONFIRMAÇÃO NECESSÁRIA</div><h2 id="mcConsentTitle">Vamos criar sua conta Minecraft?</h2><p>Ao continuar, você autoriza o BLACK ZONE Estúdio a criar uma conta individual no painel Minecraft usando seu nome e o e-mail que você confirmou.</p><p>O servidor será hospedado na infraestrutura Minecraft configurada pelo administrador do Estúdio. A conta é individual, mas isso não cria uma assinatura ou hospedagem independente em outro provedor.</p><p>Não vamos acessar sua caixa de e-mail nem pedir sua senha de outros serviços. Você pode cancelar agora ou continuar com a criação.</p><div class="mc-actions"><button class="btn secondary" type="button" data-minecraft-action="cancel-consent">Cancelar</button><button class="btn" type="button" data-minecraft-action="confirm-create">Continuar e criar conta</button></div><div id="minecraftCreateNotice" class="notice hidden"></div></div></div>';
 }
 function minecraftAdminView(){
- return pageHead("Minecraft · Administração","Configuração privada dos servidores Minecraft, loaders, catálogo de mods e envio de e-mails.",'<button class="btn secondary" data-view="verificationAdmin">← Voltar para CAOS · ADM</button>')+
- '<section class="dashboard-panel mc-admin-panel"><div class="dashboard-panel-head"><div><small>CONFIGURAÇÃO PRIVADA</small><h2>Verificação por e-mail</h2></div><span class="status">ADM</span></div>'+
- '<form id="mcAdminConfigForm" class="mc-admin-grid">'+
+ return pageHead("Administração do Estúdio","Configuração privada do envio de e-mails e dos servidores Minecraft.",'<button class="btn secondary" data-view="verificationAdmin">← Voltar para CAOS · ADM</button>')+
+ '<section class="dashboard-panel mc-admin-panel"><div class="dashboard-panel-head"><div><small>ENVIO DE MENSAGENS</small><h2>Verificação por e-mail</h2></div><span class="status">ADM</span></div>'+
+ '<form id="mcAdminEmailForm" class="mc-admin-grid">'+
  '<label class="field"><span>CHAVE DE API RESEND</span><input type="password" name="resendApiKey" autocomplete="new-password" placeholder="re_..."></label>'+
- '<label class="field"><span>REMETENTE VERIFICADO</span><input name="fromEmail" type="text" placeholder="BLACK ZONE <noreply@seudominio.com>"></label>'+
- '<div class="mc-admin-note">A chave fica criptografada. Use um domínio remetente verificado no Resend. O cadastro novo só será liberado quando o teste de envio passar.</div>'+
- '<div class="dashboard-panel-head mc-admin-subhead"><div><small>PAINEL DE JOGOS</small><h2>Pterodactyl 1.x</h2></div></div>'+
+ '<label class="field"><span>REMETENTE VERIFICADO</span><input name="fromEmail" type="text" required placeholder="BLACK ZONE &lt;noreply@seudominio.com&gt;"></label>'+
+ '<div class="mc-admin-note mc-full">Este serviço envia os códigos de cadastro e confirmação. Informe uma chave de API do Resend e um remetente de um domínio verificado no Resend. A chave fica criptografada e nunca é mostrada aos membros. O teste envia uma mensagem para o e-mail da conta administradora.</div>'+
+ '<div class="mc-actions mc-full"><button class="btn" type="submit">Salvar configuração de e-mail</button><button class="btn secondary" type="button" id="mcAdminTestEmail">Testar envio</button></div>'+
+ '<div id="mcAdminEmailNotice" class="notice mc-full">Configuração de e-mail pendente. O cadastro de novos membros só será liberado depois que o envio estiver configurado.</div></form></section>'+
+ '<section class="dashboard-panel mc-admin-panel"><div class="dashboard-panel-head"><div><small>INFRAESTRUTURA MINECRAFT</small><h2>Pterodactyl 1.x</h2></div></div>'+
+ '<form id="mcAdminConfigForm" class="mc-admin-grid">'+
  '<label class="field"><span>URL DO PAINEL</span><input name="panelUrl" type="url" placeholder="https://painel.seudominio.com"></label>'+
  '<label class="field"><span>CHAVE APPLICATION API</span><input name="panelApplicationKey" type="password" autocomplete="new-password" placeholder="ptla_..."></label>'+
  '<label class="field mc-full"><span>CHAVE CLIENT API PARA ARQUIVOS</span><input name="panelClientApiKey" type="password" autocomplete="new-password" placeholder="ptlc_..."></label>'+
@@ -983,7 +996,7 @@ function minecraftAdminView(){
  '<label class="field"><span>DISCO POR SERVIDOR (MB)</span><input name="diskMb" type="number" min="1024" required></label>'+
  '<label class="field"><span>CPU (%)</span><input name="cpuPercent" type="number" min="50" required></label>'+
  '<label class="field"><span>SERVIDORES POR USUÁRIO</span><input name="maxServersPerUser" type="number" min="1" max="20" required></label>'+
- '<div class="mc-actions mc-full"><button class="btn" type="submit">Salvar configurações</button><button class="btn secondary" type="button" id="mcAdminTestEmail">Testar e-mail</button><button class="btn secondary" type="button" id="mcAdminTestPanel">Testar painel e arquivos</button></div>'+
+ '<div class="mc-actions mc-full"><button class="btn" type="submit">Salvar configuração Minecraft</button><button class="btn secondary" type="button" id="mcAdminTestPanel">Testar painel e arquivos</button></div>'+
  '<div id="mcAdminNotice" class="notice mc-full">As chaves são ocultadas depois de salvas. Configure os Eggs antes de liberar os servidores com mods.</div></form></section>';
 }
 async function loadMinecraftStatus(){
@@ -1113,19 +1126,21 @@ async function loadMinecraftMods(){
  }catch(error){workspace.classList.add("hidden");status.className="notice error";status.textContent=error.message||"Não foi possível carregar os servidores com mods.";}
 }
 async function loadMinecraftAdminConfig(){
- const form=$("#mcAdminConfigForm");if(!form)return;
- const note=$("#mcAdminNotice");
+ const form=$("#mcAdminConfigForm"),emailForm=$("#mcAdminEmailForm");if(!form||!emailForm)return;
+ const note=$("#mcAdminNotice"),emailNote=$("#mcAdminEmailNotice");
  try{
   const c=await api("/admin/minecraft/config");
+  const emailField=emailForm.elements.namedItem("fromEmail");if(emailField)emailField.value=c.fromEmail||"";
+  if(emailNote)emailNote.textContent=c.emailConfigured?"Remetente e chave salvos. Use Testar envio para confirmar que o Resend está aceitando mensagens.":"Pendente: informe a chave do Resend e um remetente de domínio verificado.";
   for(const [name,value] of Object.entries({
-   fromEmail:c.fromEmail||"",panelUrl:c.panelUrl||"",eggId:c.eggId||"",allocationId:c.allocationId||"",
+   panelUrl:c.panelUrl||"",eggId:c.eggId||"",allocationId:c.allocationId||"",
    dockerImage:c.dockerImage||"ghcr.io/pterodactyl/yolks:java_21",startupCommand:c.startupCommand||"java -Xms128M -Xmx{{SERVER_MEMORY}}M -jar {{SERVER_JARFILE}}",
    environment:JSON.stringify(c.environment||{},null,2),versionEnv:c.versionEnv||"MINECRAFT_VERSION",
    panelClientApiKey:"",loaderConfigs:JSON.stringify(c.loaderConfigs||{},null,2),
    memoryMb:c.memoryMb||2048,diskMb:c.diskMb||10240,cpuPercent:c.cpuPercent||200,maxServersPerUser:c.maxServersPerUser||1
   })){const field=form.elements.namedItem(name);if(field)field.value=value;}
-  if(note)note.textContent="E-mail: "+(c.emailConfigured?"configurado":"pendente")+" · Pterodactyl: "+(c.minecraftConfigured?"configurado":"pendente")+" · Client API de arquivos: "+(c.clientApiKeyConfigured?"configurada":"pendente")+" · Loaders: "+(c.moddedLoaders||[]).join(", ").toUpperCase()+". As chaves salvas ficam ocultas.";
- }catch(error){if(note)note.textContent=error.message||"Não foi possível carregar as configurações.";}
+  if(note)note.textContent="Pterodactyl: "+(c.minecraftConfigured?"configurado":"pendente")+" · Client API de arquivos: "+(c.clientApiKeyConfigured?"configurada":"pendente")+" · Loaders: "+(c.moddedLoaders||[]).join(", ").toUpperCase()+". As chaves salvas ficam ocultas.";
+ }catch(error){if(note)note.textContent=error.message||"Não foi possível carregar as configurações.";if(emailNote)emailNote.textContent=error.message||"Não foi possível carregar a configuração de e-mail.";}
 }
 
 function render(){const v=state.view;const f={overview:overviewView,bots:botsView,resources:resourcesView,modules:modulesView,templates:templatesView,integrations:integrationsView,files:filesView,backups:backupsView,docs:docsView,hosting:hostingView,minecraft:minecraftView,minecraftMods:minecraftModsView,minecraftAdmin:minecraftAdminView,logs:logsView,settings:settingsView,decoration:decorationView,verificationAdmin:verificationAdminView}[v]||overviewView;$("#view").innerHTML=f();bindView()}
