@@ -30,11 +30,10 @@ function same(a, b) {
   const x = new TextEncoder().encode(String(a)); const y = new TextEncoder().encode(String(b));
   if (x.length !== y.length) return false; let v = 0; for (let i = 0; i < x.length; i++) v |= x[i] ^ y[i]; return v === 0;
 }
-async function gateOk(request, env) {
-  if (!env.APP_GATE_PHRASE) return true;
-  const value = cookieMap(request).bz_gate || ""; const [exp, signature] = value.split(".");
-  if (!exp || !signature || Number(exp) < Date.now() / 1000 || !env.APP_SESSION_SECRET) return false;
-  return same(signature, await mac(exp, env.APP_SESSION_SECRET));
+async function gateOk(_request, _env) {
+  // A área de membros usa cadastro/login e sessão individual. A confirmação do
+  // e-mail é obrigatória no cadastro; não existe mais uma senha coletiva de entrada.
+  return true;
 }
 async function gateCookie(env) {
   const exp = String(Math.floor(Date.now() / 1000) + 43200);
@@ -4016,7 +4015,8 @@ export async function onRequest(context) {
     }
 
     if (path === "/hosting/pool/status" && request.method === "GET") {
-      if (!ownerOnly(user)) return reply({ providers: [] });
+      // A resposta para membros comuns é filtrada e sanitizada no final deste
+      // bloco. Não bloquear antes da consulta, senão todos recebiam providers: [].
       const [discloudRow, squareRow, cubeRow, sillyRow, cogitRow, keritRow, aclRow, waiflyRow, xsystemsRow, torchliteRow, dakiRow, unixsysRow, consolex1Row, hostingRow] = await Promise.all([
         env.DB.prepare("SELECT user_id,account_label,plan,updated_at FROM provider_connections WHERE user_id IN (?,?) AND provider='discloud' ORDER BY CASE WHEN user_id=? THEN 0 ELSE 1 END LIMIT 1").bind(user.id, SHARED_HOSTING_OWNER_ID, user.id).first(),
         env.DB.prepare("SELECT account_label,plan,updated_at FROM provider_connections WHERE user_id=? AND provider='squarecloud'").bind(user.id).first(),

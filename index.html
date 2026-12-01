@@ -715,7 +715,17 @@ function showGate(){hidePublicScreens();$("#gateScreen").classList.remove("hidde
 function showAuth(){hidePublicScreens();$("#authScreen").classList.remove("hidden")}
 function showEmailVerification(){hidePublicScreens();$("#emailVerificationScreen").classList.remove("hidden");$("#appEmailVerifyTarget").textContent="E-mail cadastrado: "+String(state.user?.email||"não informado");$("#appEmailVerifyCode").value="";$("#appEmailVerifyNotice").classList.add("hidden")}
 function showApp(){if(state.user&&state.user.role!=="owner"&&state.user.emailVerified!==true){showEmailVerification();return}hidePublicScreens();$("#app").classList.remove("hidden");loadSavedDecoration();const route=window.location.pathname.replace(/\/+$/,"")||"/";state.adminPortal=route==="/admin"&&state.user?.role==="owner";if(route==="/admin"&&!state.adminPortal){window.history.replaceState({},document.title,"/app");toast("Esta área é exclusiva da conta administradora.");}else if(route!=="/admin"&&route!=="/app"&&route!=="/"){window.history.replaceState({},document.title,"/app");}$("#app").classList.toggle("admin-portal",state.adminPortal);document.querySelectorAll(".owner-only").forEach(el=>el.classList.toggle("hidden",!state.adminPortal));$("#adminBackToApp").classList.toggle("hidden",!state.adminPortal);$("#userLabel").textContent=state.user?.username||state.user?.email||"Conta";$("#avatar").textContent=(state.user?.name||"B").slice(0,1).toUpperCase();navigate(state.adminPortal?"verificationAdmin":"overview");if(!state.adminPortal){loadSettings();loadBots();}}
-async function enterStudio(){try{const me=await api("/me");if(!me.gate){showGate();return}if(me.user){state.user=me.user;showApp()}else showAuth()}catch{showGate()}}
+async function enterStudio(){
+ try{
+  const me=await api("/me");
+  if(me.user){state.user=me.user;showApp();return;}
+  showAuth();
+ }catch(error){
+  showAuth();
+  const target=$("#authNotice");
+  if(target)notice(target,error.message||"Não consegui conectar ao servidor do Estúdio. Tente novamente.", "error");
+ }
+}
 document.querySelectorAll("[data-enter-studio]").forEach(b=>b.addEventListener("click",enterStudio));
 const siteMenu=$("#siteMenuBtn");if(siteMenu)siteMenu.onclick=()=>$(".site-nav").classList.toggle("open");const closeSide=$("#closeSidebar");if(closeSide)closeSide.onclick=()=>$("#sidebar").classList.remove("open");
 document.addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){event.preventDefault();$("#dashboardSearch")?.focus()}});
@@ -1345,19 +1355,25 @@ function docsView(){
 }
 function integrationsView(){
  const providers=[
-  ["Quaxly","Até 3 bots · 512 MB compartilhados · 24/7","Plano gratuito sem renovação periódica anunciada. O envio do código e do token é feito no painel externo.","https://quaxly.com/","FREE · SEM RENOVAÇÃO"],
-  ["Kerit Cloud","256 MB RAM · 2 GB NVMe · 24/7","Um servidor gratuito por conta; anuncia auto-restart e banco MySQL gratuito.","https://kerit.cloud/free-discord-bot-hosting/","FREE · SEM SUSPENSÃO POR INATIVIDADE"],
-  ["ACLClouds","315 MB RAM · 0,25 vCPU · 715 MB disco","Um bot gratuito por conta, com renovação manual a cada 4 dias.","https://aclclouds.com/en/bots","FREE · RENOVAÇÃO A CADA 4 DIAS"],
-  ["CogitDev","1 GiB RAM · 500 MB disco · 75% CPU","Um bot gratuito por conta. As regras do plano exigem presença Discord indicando a hospedagem.","https://host.cogitdev.net/","FREE · 24/7"],
-  ["Waifly","300 MB RAM · 1 GB disco · 1 servidor","Node.js e Python; um servidor offline por 3 dias pode ser suspenso automaticamente.","https://waifly.com/","FREE · SEM CARTÃO"],
-  ["Hostrix","1 servidor gratuito · Node.js, Python e Java","Painel com console e arquivos; também anuncia Minecraft Paper/Vanilla. Confirme a capacidade ao cadastrar.","https://hostrix.website/","FREE · PAINEL EXTERNO"],
-  ["FPS.ms","128 MB RAM · 250 MB disco · 25% CPU","Suporta Python e Node.js; precisa renovar o plano gratuito para manter o processo ativo.","https://fps.ms/free-discord-bot-hosting","FREE · COM RENOVAÇÃO"],
-  ["Torchlite","512 MB RAM · 0,5 core · 3 GB disco","O plano grátis exige renovação a cada 2 horas durante o dia; entre 00h e 10h no horário da Romênia não há renovação.","https://torchlite.host/games/discord-bots","FREE · RENOVAÇÃO FREQUENTE"]
+  ["Quaxly","Até 3 bots · 512 MB RAM compartilhados · 24/7","Plano gratuito sem cartão ou renovação anunciada. Envie o código, configure o token e inicie pelo painel externo.","https://quaxly.com/","FREE · 3 BOTS"],
+  ["Kerit Cloud","256 MB RAM · 2 GB NVMe · 1 servidor","Hospedagem Pterodactyl. Crie ou reivindique seu servidor gratuito e depois configure os arquivos e o token no painel.","https://kerit.cloud/free-discord-bot-hosting/","FREE · SERVIDOR EXTERNO"],
+  ["ACLClouds","315 MB RAM · 0,25 vCPU · 715 MB disco","Um bot gratuito por conta. A criação do primeiro servidor acontece no site; a renovação do plano grátis é manual a cada 4 dias.","https://aclclouds.com/en/bots","FREE · RENOVAÇÃO A CADA 4 DIAS"],
+  ["CogitDev","1 GiB RAM · 500 MB disco · 75% CPU","Um bot gratuito por conta. Confira as regras da comunidade e a disponibilidade antes de criar o servidor.","https://host.cogitdev.net/","FREE · PAINEL EXTERNO"],
+  ["Waifly","300 MB RAM · 1 GB armazenamento · 1 servidor","Plano Free sem cartão. Usa painel Pterodactyl; regras de atividade podem suspender servidores inativos.","https://waifly.com/","FREE · 1 SERVIDOR"],
+  ["Hostrix","1 servidor gratuito · 1.000 MB RAM · 0,5 CPU","Painel com arquivos, console e upload ZIP. Crie a instância, envie o projeto e configure o token no próprio painel.","https://hostrix.website/","FREE · 1 SERVIDOR"],
+  ["FPS.ms","128 MB RAM · 250 MB disco · 25% CPU","Opção muito leve para bots pequenos em Python ou Node.js. O plano grátis exige renovação periódica.","https://fps.ms/free-discord-bot-hosting","FREE · RECURSOS LIMITADOS"],
+  ["Torchlite","512 MB RAM · 0,5 core · 3 GB disco","Hospedagem para Node.js e Python. O servidor de bot precisa ser renovado uma vez por dia; o painel abre a renovação 6 horas antes e mostra duas etapas curtas de patrocínio.","https://torchlite.host/games/discord-bots","FREE · RENOVAÇÃO DIÁRIA"],
+  ["Cube Hosting","100 MB RAM · 0,25 vCPU · 1 bot · ZIP de até 5 MB","Vaga Free limitada. Para resgatar, a conta Discord precisa ter mais de 30 dias e usar /free; para manter a vaga, são exigidas 5 mensagens por dia em 4 dos 7 dias.","https://cubehosting.com.br/hospedagem-bot-discord-gratis","FREE · VAGAS LIMITADAS"],
+  ["Silly Development","2 servidores · 256 MB RAM e 512 MB disco por servidor","Plano gratuito para projetos Node.js, Python, Bun e Ruby. Crie o servidor na conta da SillyDev ou use a API deles; a chave e a implantação são gerenciadas no serviço externo.","https://sillydev.co.uk/","FREE · ATÉ 2 SERVIDORES"],
+  ["X Systems Hosting","1 bot Free · 4 GB RAM · 200% CPU · 10 GB disco","Uma instância especial grátis por conta, com até 20 backups. Servidores adicionais usam créditos; crie a instância e envie o ZIP no painel X Systems.","https://xsystemshosting.com/free-bot-hosting","FREE · 1 BOT DE 4 GB"],
+  ["Unixsys UniFree","256 MB RAM · 128 MB swap · 0,5 GB disco","Um servidor por usuário. A criação acontece no Discord com /create-server; depois use o painel Pterodactyl. A comunidade informa que contas inativas podem perder o servidor.","https://unixsys.tech/en/","FREE · 1 SERVIDOR"],
+  ["ConsoleX1","256 MB RAM · 128 MB swap · 512 MB disco · 40% CPU","Plano gratuito pequeno, sem banco de dados. A conta e a instância são criadas no Discord; depois envie os arquivos pelo painel.","https://consolex1.com/en/pricing","FREE · BOT LEVE"],
+  ["Daki Hosting","512 MB RAM · 50% CPU compartilhada · 1 GB disco","Plano Free para Node.js e Python, com renovação por anúncios. Na última consulta oficial, o provedor informava que não havia vagas gratuitas disponíveis; confira antes de criar a conta.","https://daki.cc/products/free-bot-hosting","FREE · SEM VAGAS NA ÚLTIMA CONSULTA"]
  ];
- return pageHead("Hospedagens alternativas","Opções externas para hospedar bots Discord com a conta e o e-mail do próprio membro.")+
-  '<section class="dashboard-panel bz-onboarding-panel"><div class="bz-onboarding-head">'+bzIcon("shield")+'<div><div class="bz-onboarding-title">Suas contas ficam com você</div><div class="bz-onboarding-subtitle">Estas opções não usam nem revelam as contas privadas do Black Zone.</div></div></div><p class="muted small">Escolha uma hospedagem, crie sua própria conta no site oficial e envie o ZIP/token diretamente no painel dela. São alternativas manuais, não integrações automáticas do Estúdio; cada provedor define regras, limites, disponibilidade e eventuais renovações.</p></section>'+
+ return pageHead("Hospedagens alternativas","Mais opções para hospedar bots Discord usando sua própria conta nos provedores.")+
+  '<section class="dashboard-panel bz-onboarding-panel"><div class="bz-onboarding-head">'+bzIcon("shield")+'<div><div class="bz-onboarding-title">Escolha onde seu bot vai rodar</div><div class="bz-onboarding-subtitle">As opções abaixo são hospedagens externas; a conta e o servidor pertencem a você.</div></div></div><p class="muted small">Estas opções não compartilham suas senhas com o Estúdio. Abra o site oficial, crie sua conta e siga as regras do plano gratuito. A maioria exige criar a primeira instância e enviar o ZIP/token diretamente no painel do provedor. O Estúdio não marca esses serviços como conectados nem promete publicação automática quando isso não existe.</p></section>'+
   '<div class="bz-host-alternative-grid" style="margin-top:15px">'+providers.map(p=>'<article class="bz-host-alt-card"><div class="bz-host-alt-top"><span class="bz-host-alt-name">'+bzIcon("rocket")+' '+p[0]+'</span><span class="bz-host-alt-meta">'+p[4]+'</span></div><div class="bz-host-alt-spec">'+p[1]+'</div><p>'+p[2]+'</p><a href="'+p[3]+'" target="_blank" rel="noopener noreferrer">Abrir site oficial ↗</a></article>').join("")+'</div>'+
-  '<div class="bz-host-alt-note" style="margin-top:14px">Não coloque o token do Discord em sites que não sejam o painel oficial da hospedagem. Confira os termos e a disponibilidade antes de enviar seus arquivos. Os limites gratuitos podem mudar sem aviso.</div>';
+  '<div class="bz-host-alt-note" style="margin-top:14px">Os planos gratuitos têm limites e podem exigir atividade, renovação ou fila de vagas. Confira o regulamento antes de enviar arquivos; nunca coloque o Bot Token em links não oficiais. Para uma publicação automática dentro do Estúdio, use somente os provedores que aparecem como vaga confirmada na área de hospedagem.</div>';
 }
 function hostingView(){
  const bots=state.bots||[],online=bots.filter(bot=>bot.discordOnline===true).length;
