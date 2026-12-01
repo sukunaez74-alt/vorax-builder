@@ -2796,6 +2796,13 @@ export async function onRequest(context) {
         if (!databaseQuery) databaseError = "A consulta de teste não retornou o valor esperado.";
       } catch (error) { databaseError = error?.message || "A consulta ao banco falhou."; }
     }
+    let emailVerificationConfigured = false;
+    if (env.DB) {
+      try {
+        const sender = await emailSenderSettings(env);
+        emailVerificationConfigured = !!(sender?.api_key_enc && sender?.from_email);
+      } catch {}
+    }
     let oauth = { clientId: "", clientSecret: "" };
     try { oauth = await discordOAuthCredentials(env); } catch {}
     const secretsConfigured = {
@@ -2804,12 +2811,13 @@ export async function onRequest(context) {
       encryption: !!env.APP_ENCRYPTION_KEY,
       discordOAuth: !!(oauth.clientId && oauth.clientSecret)
     };
-    const essentialReady = !!env.DB && databaseQuery && secretsConfigured.session && secretsConfigured.encryption;
+    const essentialReady = !!env.DB && databaseQuery && secretsConfigured.session && secretsConfigured.encryption && emailVerificationConfigured;
     return reply({
       ok: true, operational: essentialReady, state: essentialReady ? "operational" : "degraded",
       service: "black-zone-estudio", databaseConfigured: !!env.DB, databaseQuery, databaseError,
+      emailVerificationConfigured,
       secretsConfigured,
-      checks: { api: true, database: !!env.DB && databaseQuery, session: secretsConfigured.session, encryption: secretsConfigured.encryption }
+      checks: { api: true, database: !!env.DB && databaseQuery, session: secretsConfigured.session, encryption: secretsConfigured.encryption, emailVerification: emailVerificationConfigured }
     });
   }
 
