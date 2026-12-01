@@ -2868,8 +2868,9 @@ export async function onRequest(context) {
         // Bootstrap seguro: somente a primeira conta, enquanto não há administrador
         // nem remetente de e-mail, pode entrar para configurar o envio do código.
         const appState=await env.DB.prepare("SELECT owner_user_id FROM app_state WHERE id='main'").first();
+        const existingUsers=await env.DB.prepare("SELECT count(*)::int AS total FROM users").first();
         const mailSettings=await emailSenderSettings(env);
-        if(!appState?.owner_user_id&&!(mailSettings?.api_key_enc&&mailSettings?.from_email)){
+        if(!appState?.owner_user_id&&Number(existingUsers?.total||0)===0&&!(mailSettings?.api_key_enc&&mailSettings?.from_email)){
           const id=randomToken(16),now=Date.now();
           await env.DB.prepare("INSERT INTO users (id,name,username,email,password_hash,role,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)")
             .bind(id,name,username,email,passwordHash,"member",null,now).run();
