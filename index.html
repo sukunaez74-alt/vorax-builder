@@ -672,8 +672,8 @@ h1,h2,h3,h4,.brand-name,.nav-title,.nav-btn,.btn,.caps,.stat-value,.stat-label,.
 <script>
 const $=s=>document.querySelector(s);const state={user:null,bots:[],activeBot:null,bulkSelected:[],adminPortal:false,verificationAdmin:null,companionHosting:null,companionBotId:null,companionLogs:null,view:"overview",minecraftSelectedMods:{},minecraftModResults:[],minecraftModOffset:0,minecraftModServerId:null,minecraftServers:[],modules:{music:false,tickets:false,attendance:false,team:false,goals:false,warnings:false,recruitment:false,logs:false,ai:false,requests:false,orders:false,partnerships:false,rules_discord:false,rules_rp:false,rules_team:false,horror:false},hosting:false,hostingCanCreate:false,logs:[]};
 const moduleNames={tickets:"Tickets",music:"Música",attendance:"Bate-ponto",goals:"Metas e ranking",warnings:"Advertências",recruitment:"Recrutamento",orders:"Encomendas",partnerships:"Parcerias",requests:"Solicitações",rules_discord:"Regras do Discord",rules_rp:"Regras de RP",rules_team:"Regras da equipe",team:"Equipe e cargos",logs:"Logs",ai:"Inteligência artificial",horror:"Brincadeira de terror",copy:"Cópia entre servidores"};
-function bzEmoji(name,extraClass=""){const allowed=["mascote-capuz","demonio","surpreso","bomba","controle","arquivo-zip","moedas","mensagem","headset","armas","buscar","lua-abissal"];const safe=allowed.includes(name)?name:"mascote-capuz";return '<span class="bz-emoji bz-emoji--'+safe+' '+extraClass+'" aria-hidden="true"></span>'}
-function bzIcon(name,extraClass=""){const map={fox:"mascote-capuz",bot:"mascote-capuz",crystal:"moedas",cat:"surpreso",rocket:"bomba",shield:"mensagem"};return bzEmoji(map[name]||"mascote-capuz",extraClass)}
+function bzEmoji(name,extraClass=""){const allowed=["mascote-capuz","demonio","surpreso","bomba","controle","arquivo-zip","moedas","mensagem","headset","armas","buscar","lua-abissal","laptop","crista-cranio","servidores","checklist","escudo-bz"];const safe=allowed.includes(name)?name:"mascote-capuz";return '<span class="bz-emoji bz-emoji--'+safe+' '+extraClass+'" aria-hidden="true"></span>'}
+function bzIcon(name,extraClass=""){const map={fox:"mascote-capuz",bot:"servidores",crystal:"moedas",cat:"surpreso",rocket:"bomba",shield:"escudo-bz"};return bzEmoji(map[name]||"mascote-capuz",extraClass)}
 function displayErrorText(value,depth=0){
  if(value===null||value===undefined)return "";
  if(depth>5)return "Detalhes adicionais indisponíveis.";
@@ -1133,11 +1133,11 @@ async function loadMinecraftAdminConfig(){
 function render(){const v=state.view;const f={overview:overviewView,bots:botsView,resources:resourcesView,modules:modulesView,templates:templatesView,integrations:integrationsView,files:filesView,backups:backupsView,docs:docsView,hosting:hostingView,minecraft:minecraftView,minecraftMods:minecraftModsView,minecraftAdmin:minecraftAdminView,logs:logsView,settings:settingsView,decoration:decorationView,verificationAdmin:verificationAdminView}[v]||overviewView;$("#view").innerHTML=f();bindView()}
 
 const DECORATION_OPTIONS=[
- {id:"dragon",name:"Dragão Violeta",tag:"DRAGÃO ABISSAL",description:"Dragão roxo, sombras profundas, fumaça e brilho violeta.",symbol:"mascote-capuz",scene:"decor-scene-dragon",wallpaper:"/themes/dragon.svg",emojis:["mascote-capuz","demonio","lua-abissal","bomba"]},
- {id:"sakura",name:"Sakura Neon",tag:"LUA VIOLETA",description:"Templo japonês, lua gigante, sakuras e cidade iluminada.",symbol:"lua-abissal",scene:"decor-scene-sakura",wallpaper:"/themes/sakura.svg",emojis:["lua-abissal","mensagem","surpreso","headset"]},
- {id:"samurai",name:"Samurai Rubro",tag:"LUA DE SANGUE",description:"Castelo, portais torii, lua vermelha e silhueta samurai.",symbol:"armas",scene:"decor-scene-samurai",wallpaper:"/themes/samurai.svg",emojis:["armas","bomba","demonio","lua-abissal"]},
- {id:"neon",name:"Tokyo Neon",tag:"CIDADE FUTURISTA",description:"Arranha-céus, letreiros neon, carro esportivo e brilho rosa.",symbol:"headset",scene:"decor-scene-neon",wallpaper:"/themes/neon.svg",emojis:["headset","controle","buscar","moedas"]},
- {id:"mono",name:"Monocromático",tag:"LUA PRATEADA",description:"Montanhas, templo sob a lua e paisagem em preto e prata.",symbol:"lua-abissal",scene:"decor-scene-mono",wallpaper:"/themes/mono.svg",emojis:["lua-abissal","mensagem","armas","mascote-capuz"]}
+ {id:"dragon",name:"Dragão Violeta",tag:"DRAGÃO ABISSAL",description:"Dragão roxo, sombras profundas, fumaça e brilho violeta.",symbol:"mascote-capuz",scene:"decor-scene-dragon",wallpaper:"/themes/dragon.svg",emojis:["demonio","bomba","moedas","buscar"]},
+ {id:"sakura",name:"Sakura Neon",tag:"LUA VIOLETA",description:"Templo japonês, lua gigante, sakuras e cidade iluminada.",symbol:"lua-abissal",scene:"decor-scene-sakura",wallpaper:"/themes/sakura.svg",emojis:["mensagem","surpreso","headset","laptop"]},
+ {id:"samurai",name:"Samurai Rubro",tag:"LUA DE SANGUE",description:"Castelo, portais torii, lua vermelha e silhueta samurai.",symbol:"armas",scene:"decor-scene-samurai",wallpaper:"/themes/samurai.svg",emojis:["crista-cranio","escudo-bz","controle","arquivo-zip"]},
+ {id:"neon",name:"Tokyo Neon",tag:"CIDADE FUTURISTA",description:"Arranha-céus, letreiros neon, carro esportivo e brilho rosa.",symbol:"laptop",scene:"decor-scene-neon",wallpaper:"/themes/neon.svg",emojis:["headset","controle","buscar","checklist"]},
+ {id:"mono",name:"Monocromático",tag:"LUA PRATEADA",description:"Montanhas, templo sob a lua e paisagem em preto e prata.",symbol:"servidores",scene:"decor-scene-mono",wallpaper:"/themes/mono.svg",emojis:["lua-abissal","mensagem","armas","crista-cranio"]}
 ];
 function decorationStorageKey(){
  const user=state.user||{};
@@ -1202,10 +1202,10 @@ function overviewView(){
   ["music","Música","♫","Busca, fila e controles de áudio em canais de voz.","/musica"],
   ["partnerships","Parcerias","♧","Pedidos de parceria e fluxo de aprovação.","/painel_encomendas"],
   ["warnings","Advertências","⚑","Histórico e aplicação de advertências.","/ver_adv"],
-  ["team","Equipe e cargos","♙","Configuração da equipe, cargos e permissões.","/instalar"],
+  ["team","Equipe e cargos","⌘","Configuração da equipe, cargos e permissões.","/instalar"],
   ["logs","Logs","≋","Canal de registros e eventos do bot.","/configurar_logs"],
   ["ai","IA e imagens","✦","Perguntas, geração de imagens e automações.","/perguntar"],
-  ["horror","Modo terror","☾","Recurso opcional de áudio; desligado por padrão.","/configurar_susto"],
+  ["horror","Modo terror","⌖","Recurso opcional de áudio; desligado por padrão.","/configurar_susto"],
   ["copy","Cópia entre servidores","⇄","Copie mensagens e anexos entre canais em servidores onde o bot está instalado.","/painel_copiar"]
  ];
  const cardHtml=cards.filter(item=>item[0]!=="copy"||enabled.template_pronto===true).map(item=>'<article class="bz-feature-card"><div class="bz-feature-card-art bz-art-'+item[0]+'"><span>'+item[2]+'</span></div><div class="bz-feature-card-body"><div class="bz-feature-title-row"><h3>'+item[1]+'</h3><span class="bz-feature-state '+(enabled[item[0]]?"is-enabled":"")+'">'+(enabled[item[0]]?"Ativo":"Desligado")+'</span></div><p>'+item[3]+'</p><small>'+item[4]+'</small><button class="bz-feature-config" '+(current?'data-config-bot="'+escapeHtml(current.id)+'"':'data-action="create-bot"')+'>'+(current?"Configurar módulo":"Criar bot para ativar")+' ↗</button></div></article>').join("");
