@@ -1,0 +1,51 @@
+/* BLACK ZONE — coleção oficial de emojis e acabamento escuro para a página Decoração */
+.bz-emoji{display:inline-block;flex:0 0 auto;width:1.45em;height:1.45em;margin:0 .025em;vertical-align:-.34em;background-image:url('/assets/black-zone-emojis.png');background-repeat:no-repeat;background-size:400% 300%;background-position:0 0;filter:drop-shadow(0 2px 5px rgba(0,0,0,.4))}
+.bz-emoji--mascote-capuz{background-position:0 0}
+.bz-emoji--demonio{background-position:33.3333% 0}
+.bz-emoji--surpreso{background-position:66.6667% 0}
+.bz-emoji--bomba{background-position:100% 0}
+.bz-emoji--controle{background-position:0 50%}
+.bz-emoji--arquivo-zip{background-position:33.3333% 50%}
+.bz-emoji--moedas{background-position:66.6667% 50%}
+.bz-emoji--mensagem{background-position:100% 50%}
+.bz-emoji--headset{background-position:0 100%}
+.bz-emoji--armas{background-position:33.3333% 100%}
+.bz-emoji--buscar{background-position:66.6667% 100%}
+.bz-emoji--lua-abissal{background-position:100% 100%}
+.brand-mark .bz-emoji--mascote-capuz,.site-mark .bz-emoji--mascote-capuz,.sidebar .brand-mark .bz-emoji--mascote-capuz{width:100%;height:100%;margin:0;vertical-align:middle}
+#gateScreen .brand-mark .bz-emoji,#authScreen .brand-mark .bz-emoji,#emailVerificationScreen .brand-mark .bz-emoji{width:36px;height:36px}
+#landingScreen .site-mark .bz-emoji{width:34px;height:34px}
+#app:not(.admin-portal) .nav-btn span:first-child .bz-emoji,#app:not(.admin-portal) .bz-nav-icon .bz-emoji{width:20px;height:20px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .bot-logo .bz-emoji{width:36px;height:36px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .dashboard-bot-avatar .bz-emoji{width:34px;height:34px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .bz-stat-icon .bz-emoji{width:30px;height:30px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .bz-cyber-welcome:after{content:""!important;width:108px;height:108px;background:url('/assets/black-zone-emojis.png') 33.3333% 0/400% 300% no-repeat;filter:drop-shadow(0 14px 25px rgba(0,0,0,.48));opacity:.96}
+#app:not(.admin-portal) .decoration-intro-mark{display:grid;place-items:center}
+#app:not(.admin-portal) .decoration-intro-mark .bz-emoji{width:35px;height:35px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .decor-symbol{display:grid;place-items:center}
+#app:not(.admin-portal) .decor-symbol .bz-emoji{width:55px;height:55px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .decoration-preview-emojis{display:flex;align-items:center;gap:8px;letter-spacing:0}
+#app:not(.admin-portal) .decoration-preview-emojis .bz-emoji{width:30px;height:30px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .decoration-intro,#app:not(.admin-portal) .decoration-preview-panel{border:1px solid rgba(170,103,226,.3);background:radial-gradient(ellipse at 100% 0%,rgba(117,45,165,.13),transparent 42%),linear-gradient(145deg,rgba(18,13,29,.97),rgba(8,7,14,.97));box-shadow:0 16px 38px rgba(0,0,0,.34),inset 0 1px rgba(255,255,255,.045)}
+#app:not(.admin-portal) .decoration-grid{gap:17px}
+#app:not(.admin-portal) .decoration-card{border:1px solid rgba(161,104,211,.3);background:linear-gradient(145deg,rgba(24,17,38,.98),rgba(9,8,16,.98));box-shadow:0 13px 30px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.04)}
+#app:not(.admin-portal) .decoration-card:hover{transform:translateY(-3px);border-color:#bb82ee;box-shadow:0 17px 38px rgba(0,0,0,.4),0 0 24px rgba(143,65,205,.15)}
+#app:not(.admin-portal) .decoration-card.is-selected{border-color:#c18af3;box-shadow:0 0 0 1px rgba(193,138,243,.5),0 16px 40px rgba(0,0,0,.44),0 0 28px rgba(143,65,205,.2)}
+#app:not(.admin-portal) .decor-scene{background:linear-gradient(135deg,#100a1a,#24133b 58%,#09070e)}
+#app:not(.admin-portal) .decor-card-copy{color:#f1e7fa}
+#app:not(.admin-portal) .decor-card-copy small{color:#a99bb7}
+#app:not(.admin-portal) .decoration-preview-copy b{color:#f5eafd}
+#app:not(.admin-portal) .decoration-preview-copy p{color:#ae9fbd}
+#app:not(.admin-portal) .decoration-preview-emojis{filter:drop-shadow(0 4px 9px rgba(111,56,153,.28))}
+#app:not(.admin-portal) .decoration-footnote{color:#9e90ad}
+#app:not(.admin-portal) .bz-emoji-gallery{display:grid;gap:16px;margin:20px 0 5px;padding:20px;border:1px solid rgba(160,104,206,.34);border-radius:17px;background:radial-gradient(ellipse at 90% 0%,rgba(119,51,164,.15),transparent 42%),linear-gradient(145deg,rgba(19,13,30,.98),rgba(7,7,13,.98));box-shadow:0 18px 40px rgba(0,0,0,.35),inset 0 1px rgba(255,255,255,.05)}
+#app:not(.admin-portal) .bz-emoji-gallery-heading{display:grid;gap:5px}
+#app:not(.admin-portal) .bz-emoji-gallery-heading strong{color:#f2e4ff;font:800 14px 'Manrope',sans-serif;letter-spacing:.02em}
+#app:not(.admin-portal) .bz-emoji-gallery-heading span{color:#a997b8;font-size:11px}
+#app:not(.admin-portal) .bz-emoji-gallery-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+#app:not(.admin-portal) .bz-emoji-gallery-item{min-width:0;display:grid;justify-items:center;align-content:center;gap:8px;padding:13px 6px;border:1px solid rgba(157,104,201,.2);border-radius:13px;background:linear-gradient(145deg,rgba(33,23,49,.94),rgba(12,9,19,.98));transition:transform .18s,border-color .18s,box-shadow .18s}
+#app:not(.admin-portal) .bz-emoji-gallery-item:hover{transform:translateY(-3px);border-color:#b480df;box-shadow:0 10px 24px rgba(0,0,0,.36),0 0 18px rgba(139,58,190,.17)}
+#app:not(.admin-portal) .bz-emoji-gallery-item .bz-emoji{width:52px;height:52px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .bz-emoji-gallery-item span:last-child{color:#c4b0d2;font-size:10px;text-align:center;line-height:1.25}
+@media(max-width:760px){#app:not(.admin-portal) .bz-emoji-gallery{padding:14px}#app:not(.admin-portal) .bz-emoji-gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}#app:not(.admin-portal) .bz-emoji-gallery-item .bz-emoji{width:44px;height:44px}#app:not(.admin-portal) .bz-cyber-welcome:after{width:75px;height:75px;right:3%}}
+@media(prefers-reduced-motion:reduce){#app:not(.admin-portal) .decoration-card,#app:not(.admin-portal) .bz-emoji-gallery-item{transition:none}}

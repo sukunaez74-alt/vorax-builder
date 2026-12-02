@@ -1,117 +1,126 @@
 (() => {
-  "use strict";
-  const rootSelector = "#landingScreen, #gateScreen, #authScreen, #emailVerificationScreen, #app:not(.admin-portal)";
-  const emojiMap = new Map([
-    ["🐉","demonio"],["⚔️","armas"],["⚔","armas"],
-    ["🌑","lua-abissal"],["🌙","lua-abissal"],["🪐","lua-abissal"],
-    ["🎧","headset"],["📦","arquivo-zip"],["📁","arquivo-zip"],["📄","arquivo-zip"],["🔥","bomba"]
-  ]);
-  const matcher = /(⚔️|⚔|🐉|🌑|🌙|🪐|🎧|📦|📁|📄|🔥)/gu;
-  const labels = {
-    "mascote-capuz":"Mascote Black Zone","demonio":"Demônio violeta","surpreso":"Reação surpresa",
-    "bomba":"Bomba roxa","controle":"Controle gamer","arquivo-zip":"Arquivo ZIP","moedas":"Moedas BZ",
-    "mensagem":"Mensagem secreta","headset":"Headset","armas":"Armas cruzadas","buscar":"Lupa","lua-abissal":"Lua abissal"
-  };
-  const names = ["mascote-capuz","demonio","surpreso","bomba","controle","arquivo-zip","moedas","mensagem","headset","armas","buscar","lua-abissal"];
-
-  function makeEmoji(name, brand=false) {
-    const el = document.createElement("span");
-    el.className = "bz-emoji bz-emoji--" + name + (brand ? " bz-emoji--brand" : "");
-    el.setAttribute("role","img");
-    el.setAttribute("aria-label",labels[name] || "Emoji Black Zone");
-    el.title = labels[name] || "Emoji Black Zone";
-    return el;
+ "use strict";
+ const rootSelector="#landingScreen, #gateScreen, #authScreen, #emailVerificationScreen, #app:not(.admin-portal)";
+ const emojiMap=new Map([
+  ["⚔️","armas"],["⛩️","lua-abissal"],["☯️","lua-abissal"],["🐉","demonio"],["⚔","armas"],
+  ["🌑","lua-abissal"],["🌙","lua-abissal"],["🪐","lua-abissal"],["🎧","headset"],["📦","arquivo-zip"],
+  ["📁","arquivo-zip"],["📄","arquivo-zip"],["🔥","bomba"],["🌸","lua-abissal"],["⛩","lua-abissal"],
+  ["✨","lua-abissal"],["🏯","lua-abissal"],["🌕","lua-abissal"],["🚗","controle"],["🌃","lua-abissal"],
+  ["💗","moedas"],["☯","lua-abissal"],["🗻","lua-abissal"]
+ ]);
+ const emojiTokens=[...emojiMap.keys()].sort((a,b)=>b.length-a.length);
+ const symbolMap=new Map([
+  ["✿","lua-abissal"],["✦","mascote-capuz"],["✧","lua-abissal"],["◈","mensagem"],["⌘","controle"],
+  ["♢","moedas"],["▣","arquivo-zip"],["♫","headset"],["◷","lua-abissal"],["♙","mascote-capuz"],
+  ["⚑","bomba"],["⌕","buscar"],["⌂","mascote-capuz"],["▤","arquivo-zip"],["⌁","lua-abissal"],
+  ["⛏","armas"],["⚙","controle"],["▧","arquivo-zip"],["◉","buscar"],["◫","mensagem"],["✉","mensagem"],
+  ["◇","moedas"],["♜","armas"],["➤","mensagem"],["♧","moedas"],["☾","lua-abissal"],
+  ["▶","controle"],["■","bomba"],["♛","demonio"],["▰","arquivo-zip"],["☰","controle"]
+ ]);
+ const svgMap={"#bz-fox":"mascote-capuz","#bz-bot":"surpreso","#bz-crystal":"moedas","#bz-cat":"demonio","#bz-rocket":"bomba","#bz-shield":"mensagem"};
+ const labels={"mascote-capuz":"Mascote Black Zone","demonio":"Demônio violeta","surpreso":"Reação surpresa","bomba":"Bomba BZ","controle":"Controle gamer","arquivo-zip":"Arquivo ZIP","moedas":"Moedas BZ","mensagem":"Mensagem secreta","headset":"Headset","armas":"Armas cruzadas","buscar":"Lupa ocular","lua-abissal":"Lua abissal"};
+ const names=["mascote-capuz","demonio","surpreso","bomba","controle","arquivo-zip","moedas","mensagem","headset","armas","buscar","lua-abissal"];
+ function makeEmoji(name,brand=false){
+  const safe=names.includes(name)?name:"mascote-capuz";
+  const el=document.createElement("span");
+  el.className="bz-emoji bz-emoji--"+safe+(brand?" bz-emoji--brand":"");
+  el.setAttribute("aria-hidden","true");
+  el.title=labels[safe];
+  return el;
+ }
+ function insideNormalApp(el){return !!el&&!!el.closest(rootSelector)&&!el.closest("#app.admin-portal")}
+ function replaceTextNode(node){
+  const parent=node.parentElement;
+  if(!insideNormalApp(parent)||parent.closest("script,style,textarea,input,code,pre,.bz-emoji"))return;
+  const value=node.nodeValue||"";
+  const exact=value.trim();
+  const symbol=symbolMap.get(exact);
+  if(symbol&&parent.tagName==="SPAN"&&parent.childNodes.length===1){node.parentNode.replaceChild(makeEmoji(symbol),node);return}
+  let hasEmoji=false;
+  for(const token of emojiTokens){if(value.includes(token)){hasEmoji=true;break}}
+  if(!hasEmoji)return;
+  const fragment=document.createDocumentFragment();
+  let pos=0;
+  while(pos<value.length){
+   let token=null;
+   for(const item of emojiTokens){if(value.startsWith(item,pos)){token=item;break}}
+   if(token){fragment.append(makeEmoji(emojiMap.get(token)));pos+=token.length;continue}
+   let next=pos+1;
+   while(next<value.length&&!emojiTokens.some(item=>value.startsWith(item,next)))next++;
+   fragment.append(document.createTextNode(value.slice(pos,next)));
+   pos=next;
   }
-
-  function replaceTextNode(node) {
-    const parent = node.parentElement;
-    if (!parent || parent.closest("script,style,textarea,input,code,pre,.bz-emoji")) return;
-    if (parent.closest("#app.admin-portal") || !parent.closest(rootSelector)) return;
-    const value = node.nodeValue || "";
-    if (!matcher.test(value)) { matcher.lastIndex = 0; return; }
-    matcher.lastIndex = 0;
-    const fragment = document.createDocumentFragment();
-    let last = 0;
-    for (const match of value.matchAll(matcher)) {
-      if (match.index > last) fragment.append(document.createTextNode(value.slice(last,match.index)));
-      const name = emojiMap.get(match[0]);
-      if (name) fragment.append(makeEmoji(name));
-      else fragment.append(document.createTextNode(match[0]));
-      last = match.index + match[0].length;
-    }
-    if (last < value.length) fragment.append(document.createTextNode(value.slice(last)));
-    node.parentNode.replaceChild(fragment,node);
-  }
-
-  function scanText(root) {
-    if (!root) return;
-    if (root.nodeType === Node.TEXT_NODE) { replaceTextNode(root); return; }
-    if (root.nodeType !== Node.ELEMENT_NODE && root !== document) return;
-    if (root.nodeType === Node.ELEMENT_NODE && root.closest("#app.admin-portal")) return;
-    const walker = document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
-    const nodes = [];
-    while (walker.nextNode()) nodes.push(walker.currentNode);
-    nodes.forEach(replaceTextNode);
-  }
-
-  function replaceBrandMarks(scope=document) {
-    const marks = [];
-    if (scope.nodeType === Node.ELEMENT_NODE && scope.matches(".brand-mark,.site-mark")) marks.push(scope);
-    if (scope.querySelectorAll) marks.push(...scope.querySelectorAll(".brand-mark,.site-mark"));
-    marks.forEach(mark => {
-      if (mark.closest("#app.admin-portal") || mark.querySelector(".bz-emoji--brand")) return;
-      mark.replaceChildren(makeEmoji("mascote-capuz",true));
-    });
-  }
-
-  function addEmojiGallery() {
-    document.querySelectorAll("#app:not(.admin-portal) .decoration-footnote").forEach(note => {
-      const parent = note.parentElement;
-      if (!parent || parent.querySelector(".bz-emoji-gallery")) return;
-      const section = document.createElement("section");
-      section.className = "bz-emoji-gallery";
-      const heading = document.createElement("div");
-      heading.className = "bz-emoji-gallery-heading";
-      const strong = document.createElement("strong");
-      strong.textContent = "Emojis exclusivos BLACK ZONE";
-      const small = document.createElement("span");
-      small.textContent = "Arte original criada para a decoração do Estúdio";
-      heading.append(strong,small);
-      const grid = document.createElement("div");
-      grid.className = "bz-emoji-gallery-grid";
-      names.forEach(name => {
-        const item = document.createElement("div");
-        item.className = "bz-emoji-gallery-item";
-        item.append(makeEmoji(name));
-        const caption = document.createElement("span");
-        caption.textContent = labels[name];
-        item.append(caption);
-        grid.append(item);
-      });
-      section.append(heading,grid);
-      note.insertAdjacentElement("afterend",section);
-    });
-  }
-
-  function enhance(root=document.body) {
-    scanText(root);
-    replaceBrandMarks(root);
-    addEmojiGallery();
-  }
-
-  const start = () => {
-    enhance(document.body);
-    const observer = new MutationObserver(records => {
-      for (const record of records) {
-        if (record.type === "characterData") scanText(record.target);
-        for (const node of record.addedNodes) {
-          if (node.nodeType === Node.ELEMENT_NODE || node.nodeType === Node.TEXT_NODE) enhance(node);
-        }
-      }
-    });
-    observer.observe(document.body,{subtree:true,childList:true,characterData:true});
-  };
-
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded",start,{once:true});
-  else start();
+  if(node.parentNode)node.parentNode.replaceChild(fragment,node);
+ }
+ function scanText(root){
+  if(!root)return;
+  if(root.nodeType===Node.TEXT_NODE){replaceTextNode(root);return}
+  if(root.nodeType!==Node.ELEMENT_NODE&&root!==document)return;
+  if(root.nodeType===Node.ELEMENT_NODE&&root.closest("#app.admin-portal"))return;
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+  const nodes=[];
+  while(walker.nextNode())nodes.push(walker.currentNode);
+  nodes.forEach(replaceTextNode);
+ }
+ function replaceBrandMarks(scope=document){
+  const marks=[];
+  if(scope.nodeType===Node.ELEMENT_NODE&&scope.matches(".brand-mark,.site-mark"))marks.push(scope);
+  if(scope.querySelectorAll)marks.push(...scope.querySelectorAll(".brand-mark,.site-mark"));
+  marks.forEach(mark=>{
+   if(mark.closest("#app.admin-portal")||mark.querySelector(".bz-emoji--brand"))return;
+   mark.replaceChildren(makeEmoji("mascote-capuz",true));
+  });
+ }
+ function replaceSvgIcons(scope=document){
+  const svgs=[];
+  if(scope.nodeType===Node.ELEMENT_NODE&&scope.matches("svg.bz-emoji"))svgs.push(scope);
+  if(scope.querySelectorAll)svgs.push(...scope.querySelectorAll("svg.bz-emoji"));
+  svgs.forEach(svg=>{
+   if(svg.closest("#app.admin-portal"))return;
+   const use=svg.querySelector("use");
+   const href=use?.getAttribute("href")||use?.getAttribute("xlink:href")||"#bz-fox";
+   svg.replaceWith(makeEmoji(svgMap[href]||"mascote-capuz"));
+  });
+ }
+ function addEmojiGallery(){
+  document.querySelectorAll("#app:not(.admin-portal) .decoration-footnote").forEach(note=>{
+   const parent=note.parentElement;
+   if(!parent||parent.querySelector(".bz-emoji-gallery"))return;
+   const section=document.createElement("section");
+   section.className="bz-emoji-gallery";
+   const heading=document.createElement("div");
+   heading.className="bz-emoji-gallery-heading";
+   const strong=document.createElement("strong");
+   strong.textContent="Coleção de emojis exclusivos";
+   const subtitle=document.createElement("span");
+   subtitle.textContent="12 ilustrações originais da identidade BLACK ZONE";
+   heading.append(strong,subtitle);
+   const grid=document.createElement("div");
+   grid.className="bz-emoji-gallery-grid";
+   names.forEach(name=>{
+    const item=document.createElement("div");
+    item.className="bz-emoji-gallery-item";
+    item.append(makeEmoji(name));
+    const label=document.createElement("span");
+    label.textContent=labels[name];
+    item.append(label);
+    grid.append(item);
+   });
+   section.append(heading,grid);
+   note.insertAdjacentElement("afterend",section);
+  });
+ }
+ function enhance(root=document.body){scanText(root);replaceBrandMarks(root);replaceSvgIcons(root);addEmojiGallery()}
+ function start(){
+  enhance(document.body);
+  const observer=new MutationObserver(records=>{
+   for(const record of records){
+    if(record.type==="characterData")scanText(record.target);
+    for(const node of record.addedNodes){if(node.nodeType===Node.ELEMENT_NODE||node.nodeType===Node.TEXT_NODE)enhance(node)}
+   }
+  });
+  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ }
+ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start,{once:true});
+ else start();
 })();
