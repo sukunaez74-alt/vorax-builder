@@ -6,20 +6,20 @@
   ["🌑","lua-abissal"],["🌙","lua-abissal"],["🪐","lua-abissal"],["🎧","headset"],["📦","arquivo-zip"],
   ["📁","arquivo-zip"],["📄","arquivo-zip"],["🔥","bomba"],["🌸","lua-abissal"],["⛩","lua-abissal"],
   ["✨","lua-abissal"],["🏯","lua-abissal"],["🌕","lua-abissal"],["🚗","controle"],["🌃","lua-abissal"],
-  ["💗","moedas"],["☯","lua-abissal"],["🗻","lua-abissal"]
+  ["💗","moedas"],["☯","lua-abissal"],["🗻","lua-abissal"],["💻","laptop"],["🖥️","servidores"],["📋","checklist"],["🛡️","escudo-bz"],["🗄️","servidores"]
  ]);
  const symbolMap=new Map([
-  ["✿","lua-abissal"],["✦","mascote-capuz"],["✧","lua-abissal"],["◈","mensagem"],["⌘","controle"],
-  ["♢","moedas"],["▣","arquivo-zip"],["♫","headset"],["◷","lua-abissal"],["♙","mascote-capuz"],
-  ["⚑","bomba"],["⌕","buscar"],["⌂","mascote-capuz"],["▤","arquivo-zip"],["⌁","lua-abissal"],
-  ["⛏","armas"],["⚙","controle"],["▧","arquivo-zip"],["◉","buscar"],["◫","mensagem"],["✉","mensagem"],
-  ["◇","moedas"],["♜","armas"],["➤","mensagem"],["♧","moedas"],["☾","lua-abissal"],
+  ["✿","lua-abissal"],["✦","mascote-capuz"],["✧","moedas"],["◈","escudo-bz"],["⌘","laptop"],
+  ["♢","moedas"],["▣","checklist"],["♫","headset"],["◷","lua-abissal"],["♙","crista-cranio"],
+  ["⚑","bomba"],["⌕","buscar"],["⌂","mascote-capuz"],["▤","servidores"],["⌁","lua-abissal"],
+  ["⛏","armas"],["⚙","controle"],["▧","arquivo-zip"],["◉","buscar"],["◫","laptop"],["✉","mensagem"],
+  ["◇","laptop"],["♜","servidores"],["➤","mensagem"],["♧","demonio"],["☾","lua-abissal"],
   ["▶","controle"],["■","bomba"],["♛","demonio"],["▰","arquivo-zip"],["☰","controle"]
  ]);
  const emojiTokens=[...new Set([...emojiMap.keys(),...symbolMap.keys()])].sort((a,b)=>b.length-a.length);
  const svgMap={"#bz-fox":"mascote-capuz","#bz-bot":"surpreso","#bz-crystal":"moedas","#bz-cat":"demonio","#bz-rocket":"bomba","#bz-shield":"mensagem"};
- const labels={"mascote-capuz":"Mascote Black Zone","demonio":"Demônio violeta","surpreso":"Reação surpresa","bomba":"Bomba BZ","controle":"Controle gamer","arquivo-zip":"Arquivo ZIP","moedas":"Moedas BZ","mensagem":"Mensagem secreta","headset":"Headset","armas":"Armas cruzadas","buscar":"Lupa ocular","lua-abissal":"Lua abissal"};
- const names=["mascote-capuz","demonio","surpreso","bomba","controle","arquivo-zip","moedas","mensagem","headset","armas","buscar","lua-abissal"];
+ const labels={"mascote-capuz":"Mascote Black Zone","demonio":"Demônio violeta","surpreso":"Reação surpresa","bomba":"Bomba BZ","controle":"Controle gamer","arquivo-zip":"Arquivo ZIP","moedas":"Moedas BZ","mensagem":"Mensagem secreta","headset":"Headset","armas":"Armas cruzadas","buscar":"Lupa ocular","lua-abissal":"Lua abissal","laptop":"Notebook BZ","crista-cranio":"Brasão caveira","servidores":"Servidores","checklist":"Checklist","escudo-bz":"Escudo BZ"};
+ const names=["mascote-capuz","demonio","surpreso","bomba","controle","arquivo-zip","moedas","mensagem","headset","armas","buscar","lua-abissal","laptop","crista-cranio","servidores","checklist","escudo-bz"];
  function makeEmoji(name,brand=false){
   const safe=names.includes(name)?name:"mascote-capuz";
   const el=document.createElement("span");
@@ -95,7 +95,7 @@
    const strong=document.createElement("strong");
    strong.textContent="Coleção de emojis exclusivos";
    const subtitle=document.createElement("span");
-   subtitle.textContent="12 ilustrações originais da identidade BLACK ZONE";
+   subtitle.textContent="17 ilustrações originais, sem desenhos repetidos na coleção";
    heading.append(strong,subtitle);
    const grid=document.createElement("div");
    grid.className="bz-emoji-gallery-grid";
