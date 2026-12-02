@@ -897,7 +897,7 @@ async function saveDiscordBotToken(id, userId, rawValue, env) {
 }
 
 function createAccountUsername(name, email) {
-  let base = String(name || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+  let base = String(name || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
     .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 15).replace(/_+$/g, "");
   if (base.length < 3) base = String(email || "membro").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 15);
   if (base.length < 3) base = "membro";
@@ -2883,7 +2883,7 @@ export async function onRequest(context) {
       const b=await body(request);
       const name=String(b.name||"").trim();
       const email=String(b.email||"").trim().toLowerCase(), password=String(b.password||"");
-      if(name.length<2||name.length>80||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<10||password.length>128)
+      if(name.length<2||name.length>80||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||password.length>128)
         return reply({error:"Confira seu nome, Gmail e senha (mínimo de 10 caracteres)."},400);
       const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=?").bind(email).first();
       if(duplicate)return reply({error:"Este Gmail já está cadastrado. Entre na sua conta ou use outro endereço."},409);
