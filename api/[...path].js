@@ -3,11 +3,18 @@ import JSZip from "jszip";
 import { CAOS_MAIN_PY } from "./caos-main.js";
 import { BOT_PRONTO_MAIN_PY, BOT_PRONTO_REQUIREMENTS } from "./bot-pronto-main.js";
 
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
+const SESSION_COOKIE = "__Host-bz_session_v2";
+const LEGACY_SESSION_COOKIE = "bz_session";
+const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "private, no-store, max-age=0, must-revalidate", "pragma": "no-cache", "expires": "0", "vary": "Cookie, Authorization" };
 const HOST = "https://bot-hosting.net/api/v1";
 
 function reply(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), { status, headers: { ...JSON_HEADERS, ...headers } });
+  const responseHeaders = new Headers(JSON_HEADERS);
+  for (const [name, value] of Object.entries(headers || {})) {
+    if (Array.isArray(value)) value.forEach(item => responseHeaders.append(name, String(item)));
+    else responseHeaders.set(name, String(value));
+  }
+  return new Response(JSON.stringify(data), { status, headers: responseHeaders });
 }
 function cookieMap(request) {
   return Object.fromEntries((request.headers.get("Cookie") || "").split(";").map(v => v.trim()).filter(Boolean).map(v => {
@@ -889,14 +896,23 @@ async function saveDiscordBotToken(id, userId, rawValue, env) {
   }
 }
 
+function createAccountUsername(name, email) {
+  let base = String(name || "").normalize("NFKD").replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 15).replace(/_+$/g, "");
+  if (base.length < 3) base = String(email || "membro").split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 15);
+  if (base.length < 3) base = "membro";
+  const suffix = randomToken(6).toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
+  return (base + "_" + suffix).slice(0, 24);
+}
+
 async function createSession(userId, env) {
   const token = randomToken(); const hash = await sha(token);
   await env.DB.prepare("INSERT INTO sessions (token_hash,user_id,expires_at,created_at) VALUES (?,?,?,?)")
     .bind(hash, userId, Date.now() + 30 * 86400000, Date.now()).run();
-  return setCookie("bz_session", token, 30 * 86400);
+  return setCookie(SESSION_COOKIE, token, 30 * 86400);
 }
 async function currentUser(request, env) {
-  const token = cookieMap(request).bz_session; if (!token) return null;
+  const token = cookieMap(request)[SESSION_COOKIE]; if (!token) return null;
   const row = await env.DB.prepare("SELECT users.id,users.name,users.username,users.email,users.role,users.discord_id,users.discord_username,users.discord_linked_at,email_verified_at FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=? AND sessions.expires_at>?")
     .bind(await sha(token), Date.now()).first();
   return row || null;
@@ -2792,6 +2808,7 @@ async function discordCallback(request, env) {
   const session = await createSession(user.id, env);
   const headers = new Headers({ location: new URL("/", request.url).href });
   headers.append("set-cookie", session);
+  headers.append("set-cookie", clearCookie(LEGACY_SESSION_COOKIE));
   headers.append("set-cookie", clearCookie("bz_oauth_state"));
   return new Response(null, { status: 302, headers });
 }
@@ -2839,7 +2856,9 @@ export async function onRequest(context) {
     }
     if (path === "/me" && request.method === "GET") {
       if (!(await gateOk(request, env))) return reply({ gate: false, user: null });
-      const user = await currentUser(request, env); return reply({ gate: true, user: user ? publicUser(user) : null });
+      const user = await currentUser(request, env);
+      const headers = cookieMap(request)[LEGACY_SESSION_COOKIE] ? { "set-cookie": clearCookie(LEGACY_SESSION_COOKIE) } : {};
+      return reply({ gate: true, user: user ? publicUser(user) : null }, 200, headers);
     }
     if (path === "/discord/link/start" && request.method === "GET") {
       const required = await requireUser(request, env);
@@ -2862,12 +2881,19 @@ export async function onRequest(context) {
     if (path === "/register/start" && request.method === "POST") {
       if (!(await gateOk(request,env))) return reply({error:"Acesso bloqueado."},403);
       const b=await body(request);
-      const name=String(b.name||"").trim(), username=String(b.username||"").trim().toLowerCase();
+      const name=String(b.name||"").trim();
       const email=String(b.email||"").trim().toLowerCase(), password=String(b.password||"");
-      if(name.length<2||name.length>80||!/^[a-z0-9_]{3,24}$/.test(username)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||password.length>128)
-        return reply({error:"Confira nome, usuário, e-mail e senha (mínimo de 10 caracteres)."},400);
-      const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=? OR lower(username)=?").bind(email,username).first();
-      if(duplicate)return reply({error:"Este e-mail ou nome de usuário já está cadastrado."},409);
+      if(name.length<2||name.length>80||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<10||password.length>128)
+        return reply({error:"Confira seu nome, Gmail e senha (mínimo de 10 caracteres)."},400);
+      const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=?").bind(email).first();
+      if(duplicate)return reply({error:"Este Gmail já está cadastrado. Entre na sua conta ou use outro endereço."},409);
+      let username="";
+      for(let attempt=0;attempt<6;attempt++){
+        const candidate=createAccountUsername(name,email);
+        const taken=await env.DB.prepare("SELECT id FROM users WHERE lower(username)=?").bind(candidate).first();
+        if(!taken){username=candidate;break;}
+      }
+      if(!username)return reply({error:"Não consegui preparar seu cadastro agora. Tente novamente."},503);
       try {
         const passwordHash=await hashPassword(password);
         const result=await issueEmailVerification(env,{email,purpose:"register",payload:{name,username,passwordHash}});
@@ -2900,7 +2926,7 @@ export async function onRequest(context) {
       await claimOwner(id,env);
       const user=await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(id).first();
       const session=await createSession(id,env);
-      return reply({user:publicUser(user),message:"E-mail confirmado e cadastro concluído."},201,{"set-cookie":session});
+      return reply({user:publicUser(user),message:"E-mail confirmado e cadastro concluído."},201,{"set-cookie":[session,clearCookie(LEGACY_SESSION_COOKIE)]});
     }
     if (path === "/email/verify/start" && request.method === "POST") {
       const auth=await requireUser(request,env,{allowUnverified:true});if(auth.error)return auth.error;
@@ -3219,11 +3245,13 @@ export async function onRequest(context) {
       const b = await body(request); const identity = String(b.identity || "").trim().toLowerCase(); const password = String(b.password || "");
       const user = await env.DB.prepare("SELECT * FROM users WHERE email=? OR username=?").bind(identity, identity).first();
       if (!user || !(await verifyPassword(password, user.password_hash))) return reply({ error: "Usuário ou senha incorretos." }, 401);
-      return reply({ user: publicUser(user) }, 200, { "set-cookie": await createSession(user.id, env) });
+      return reply({ user: publicUser(user) }, 200, { "set-cookie": [await createSession(user.id, env), clearCookie(LEGACY_SESSION_COOKIE)] });
     }
     if (path === "/logout" && request.method === "POST") {
-      const token = cookieMap(request).bz_session; if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(token)).run();
-      return reply({ ok: true }, 200, { "set-cookie": clearCookie("bz_session") });
+      const cookies = cookieMap(request);
+      const tokens = [...new Set([cookies[SESSION_COOKIE], cookies[LEGACY_SESSION_COOKIE]].filter(Boolean))];
+      for (const token of tokens) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await sha(token)).run();
+      return reply({ ok: true }, 200, { "set-cookie": [clearCookie(SESSION_COOKIE), clearCookie(LEGACY_SESSION_COOKIE)] });
     }
     const auth = await requireUser(request, env); if (auth.error) return auth.error;
     const user = auth.user;
