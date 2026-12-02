@@ -8,7 +8,6 @@
   ["✨","lua-abissal"],["🏯","lua-abissal"],["🌕","lua-abissal"],["🚗","controle"],["🌃","lua-abissal"],
   ["💗","moedas"],["☯","lua-abissal"],["🗻","lua-abissal"]
  ]);
- const emojiTokens=[...emojiMap.keys()].sort((a,b)=>b.length-a.length);
  const symbolMap=new Map([
   ["✿","lua-abissal"],["✦","mascote-capuz"],["✧","lua-abissal"],["◈","mensagem"],["⌘","controle"],
   ["♢","moedas"],["▣","arquivo-zip"],["♫","headset"],["◷","lua-abissal"],["♙","mascote-capuz"],
@@ -17,6 +16,7 @@
   ["◇","moedas"],["♜","armas"],["➤","mensagem"],["♧","moedas"],["☾","lua-abissal"],
   ["▶","controle"],["■","bomba"],["♛","demonio"],["▰","arquivo-zip"],["☰","controle"]
  ]);
+ const emojiTokens=[...new Set([...emojiMap.keys(),...symbolMap.keys()])].sort((a,b)=>b.length-a.length);
  const svgMap={"#bz-fox":"mascote-capuz","#bz-bot":"surpreso","#bz-crystal":"moedas","#bz-cat":"demonio","#bz-rocket":"bomba","#bz-shield":"mensagem"};
  const labels={"mascote-capuz":"Mascote Black Zone","demonio":"Demônio violeta","surpreso":"Reação surpresa","bomba":"Bomba BZ","controle":"Controle gamer","arquivo-zip":"Arquivo ZIP","moedas":"Moedas BZ","mensagem":"Mensagem secreta","headset":"Headset","armas":"Armas cruzadas","buscar":"Lupa ocular","lua-abissal":"Lua abissal"};
  const names=["mascote-capuz","demonio","surpreso","bomba","controle","arquivo-zip","moedas","mensagem","headset","armas","buscar","lua-abissal"];
@@ -42,13 +42,15 @@
   const fragment=document.createDocumentFragment();
   let pos=0;
   while(pos<value.length){
-   let token=null;
-   for(const item of emojiTokens){if(value.startsWith(item,pos)){token=item;break}}
-   if(token){fragment.append(makeEmoji(emojiMap.get(token)));pos+=token.length;continue}
-   let next=pos+1;
-   while(next<value.length&&!emojiTokens.some(item=>value.startsWith(item,next)))next++;
-   fragment.append(document.createTextNode(value.slice(pos,next)));
-   pos=next;
+   let found=-1,token=null;
+   for(const item of emojiTokens){
+    const at=value.indexOf(item,pos);
+    if(at!==-1&&(found===-1||at<found||(at===found&&item.length>token.length))){found=at;token=item}
+   }
+   if(found===-1){fragment.append(document.createTextNode(value.slice(pos)));break}
+   if(found>pos)fragment.append(document.createTextNode(value.slice(pos,found)));
+   fragment.append(makeEmoji(emojiMap.get(token)||symbolMap.get(token)||"mascote-capuz"));
+   pos=found+token.length;
   }
   if(node.parentNode)node.parentNode.replaceChild(fragment,node);
  }
