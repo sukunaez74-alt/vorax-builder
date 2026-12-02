@@ -577,3 +577,32 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
   #app:not(.admin-portal) *,#landingScreen *{scroll-behavior:auto!important;transition:none!important;animation:none!important}
 }
+
+
+/* Emojis autorais BLACK ZONE */
+.bz-emoji{display:inline-block;flex:0 0 auto;width:1.42em;height:1.42em;margin:0 .035em;vertical-align:-.34em;background-image:url('/assets/black-zone-emojis.png');background-repeat:no-repeat;background-size:400% 300%;background-position:0 0;filter:drop-shadow(0 2px 3px rgba(55,35,72,.12))}
+.bz-emoji--mascote-capuz{background-position:0 0}
+.bz-emoji--demonio{background-position:33.333% 0}
+.bz-emoji--surpreso{background-position:66.666% 0}
+.bz-emoji--bomba{background-position:100% 0}
+.bz-emoji--controle{background-position:0 50%}
+.bz-emoji--arquivo-zip{background-position:33.333% 50%}
+.bz-emoji--moedas{background-position:66.666% 50%}
+.bz-emoji--mensagem{background-position:100% 50%}
+.bz-emoji--headset{background-position:0 100%}
+.bz-emoji--armas{background-position:33.333% 100%}
+.bz-emoji--buscar{background-position:66.666% 100%}
+.bz-emoji--lua-abissal{background-position:100% 100%}
+.bz-emoji--brand{width:100%;height:100%;margin:0;vertical-align:middle;filter:drop-shadow(0 2px 4px rgba(37,20,54,.2))}
+#gateScreen .brand-mark .bz-emoji--brand,#authScreen .brand-mark .bz-emoji--brand,#emailVerificationScreen .brand-mark .bz-emoji--brand{width:34px;height:34px}
+#landingScreen .site-mark .bz-emoji--brand{width:32px;height:32px}
+#app:not(.admin-portal) .bz-cyber-welcome:after{content:""!important;width:112px;height:112px;background-image:url('/assets/black-zone-emojis.png');background-repeat:no-repeat;background-size:400% 300%;background-position:33.333% 0;filter:drop-shadow(0 12px 22px rgba(74,48,94,.22));opacity:.92}
+#app:not(.admin-portal) .bz-emoji-gallery{display:grid;gap:14px;margin:18px 0 4px;padding:18px;border:1px solid #e8e0ec;border-radius:16px;background:#fff;box-shadow:0 7px 22px rgba(48,34,61,.045)}
+#app:not(.admin-portal) .bz-emoji-gallery-heading{display:grid;gap:4px}
+#app:not(.admin-portal) .bz-emoji-gallery-heading strong{color:#483753;font-size:13px}
+#app:not(.admin-portal) .bz-emoji-gallery-heading span{color:#897e91;font-size:11px}
+#app:not(.admin-portal) .bz-emoji-gallery-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+#app:not(.admin-portal) .bz-emoji-gallery-item{min-width:0;display:grid;justify-items:center;align-content:center;gap:5px;padding:10px 5px;border-radius:11px;background:#f8f5fa}
+#app:not(.admin-portal) .bz-emoji-gallery-item .bz-emoji{width:38px;height:38px;margin:0;vertical-align:middle}
+#app:not(.admin-portal) .bz-emoji-gallery-item span:last-child{color:#786b80;font-size:9px;text-align:center;line-height:1.25}
+@media(max-width:760px){#app:not(.admin-portal) .bz-emoji-gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr))}#app:not(.admin-portal) .bz-cyber-welcome:after{width:72px;height:72px;right:3%}}
