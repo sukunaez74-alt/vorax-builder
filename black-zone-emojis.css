@@ -52,3 +52,11 @@
 
 /* O planeta decorativo da antiga capa agora usa o conjunto exclusivo BZ. */
 .hero:after{content:""!important;width:88px;height:88px;background:url("/assets/black-zone-emojis.png") 100% 100%/400% 300% no-repeat;filter:drop-shadow(0 12px 20px rgba(0,0,0,.45));}
+
+/* BLACK ZONE — cinco novas artes exclusivas, sem reaproveitar os desenhos antigos */
+.bz-emoji--laptop,.bz-emoji--crista-cranio,.bz-emoji--servidores,.bz-emoji--checklist,.bz-emoji--escudo-bz{background-image:url('/assets/black-zone-emojis-extra.svg');background-size:400% 200%;background-repeat:no-repeat}
+.bz-emoji--laptop{background-position:0 0}
+.bz-emoji--crista-cranio{background-position:33.3333% 0}
+.bz-emoji--servidores{background-position:66.6667% 0}
+.bz-emoji--checklist{background-position:100% 0}
+.bz-emoji--escudo-bz{background-position:0 100%}
