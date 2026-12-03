@@ -2873,11 +2873,12 @@ export async function onRequest(context) {
     if (path === "/register/start" && request.method === "POST") {
       if (!(await gateOk(request,env))) return reply({error:"Acesso bloqueado."},403);
       const b=await body(request);
-      const name=String(b.name||"").trim(), username=accountUsername(name);
+      const name=String(b.name||"").trim();
+      const username="conta_"+randomToken(12).toLowerCase().replace(/[^a-z0-9]/g,"").slice(0,16);
       const email=String(b.email||"").trim().toLowerCase(), password=String(b.password||"");
-      if(name.length<3||name.length>24||username.length<3||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<10||password.length>128)
-        return reply({error:"Informe um nome de conta válido, um e-mail válido e uma senha com pelo menos 10 caracteres."},400);
-      const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=? OR lower(username)=?").bind(email,username).first();
+      if(name.length<1||name.length>80||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<1||password.length>128)
+        return reply({error:"Informe um e-mail válido. O nome da conta e a senha podem ser escolhidos livremente."},400);
+      const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=?").bind(email).first();
       if(duplicate)return reply({error:"Este e-mail ou nome de conta já está cadastrado."},409);
       try {
         const passwordHash=await hashPassword(password);
@@ -2902,8 +2903,8 @@ export async function onRequest(context) {
       const checked=await verifyEmailCode(env,email,"register",code);
       if(!checked.ok)return reply({error:checked.error},400);
       const payload=typeof checked.row.payload==="string"?JSON.parse(checked.row.payload):checked.row.payload;
-      const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=? OR lower(username)=?").bind(email,String(payload.username||"")).first();
-      if(duplicate)return reply({error:"Este e-mail ou nome de conta acabou de ser cadastrado. Tente entrar na conta."},409);
+      const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=?").bind(email).first();
+      if(duplicate)return reply({error:"Este e-mail acabou de ser cadastrado. Tente entrar na conta."},409);
       const id=randomToken(16),now=Date.now();
       await env.DB.prepare("INSERT INTO users (id,name,username,email,password_hash,role,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)")
         .bind(id,payload.name,payload.username,email,payload.passwordHash,"member",now,now).run();
@@ -3228,12 +3229,15 @@ export async function onRequest(context) {
     if (path === "/login" && request.method === "POST") {
       if (!(await gateOk(request, env))) return reply({ error: "Acesso bloqueado." }, 403);
       const b = await body(request);
-      const identity = accountUsername(b.identity || b.accountName || "");
+      const identity = String(b.identity || b.accountName || "").trim();
       const password = String(b.password || "");
-      const user = identity.length >= 3
-        ? await env.DB.prepare("SELECT * FROM users WHERE lower(username)=?").bind(identity).first()
-        : null;
-      if (!user || !(await verifyPassword(password, user.password_hash))) return reply({ error: "Nome da conta ou senha incorretos." }, 401);
+      if (!identity || identity.length > 80 || !password) return reply({ error: "Informe o nome da conta e a senha." }, 400);
+      const candidates = await env.DB.prepare("SELECT * FROM users WHERE lower(trim(name))=lower(trim(?)) ORDER BY created_at ASC").bind(identity).all();
+      let user = null;
+      for (const candidate of candidates) {
+        if (await verifyPassword(password, candidate.password_hash)) { user = candidate; break; }
+      }
+      if (!user) return reply({ error: "Nome da conta ou senha incorretos." }, 401);
       return reply({ user: publicUser(user) }, 200, { "set-cookie": await createSession(user.id, env) });
     }
     if (path === "/logout" && request.method === "POST") {
