@@ -53,6 +53,17 @@ async function verifyPassword(password, stored) {
   const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 210000, hash: "SHA-256" }, key, 256);
   return same(b64(bits), digest);
 }
+function accountUsername(value) {
+  return String(value ?? "")
+    .normalize("NFKD")
+    .replace(/[\\u0300-\\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 24)
+    .replace(/_+$/g, "");
+}
+
 function normalizeDiscordBotToken(value) {
   let token = String(value ?? "").trim();
   if (token.length >= 2 &&
@@ -2862,12 +2873,12 @@ export async function onRequest(context) {
     if (path === "/register/start" && request.method === "POST") {
       if (!(await gateOk(request,env))) return reply({error:"Acesso bloqueado."},403);
       const b=await body(request);
-      const name=String(b.name||"").trim(), username=String(b.username||"").trim().toLowerCase();
+      const name=String(b.name||"").trim(), username=accountUsername(name);
       const email=String(b.email||"").trim().toLowerCase(), password=String(b.password||"");
-      if(name.length<2||name.length>80||!/^[a-z0-9_]{3,24}$/.test(username)||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||password.length<10||password.length>128)
-        return reply({error:"Confira nome, usuário, e-mail e senha (mínimo de 10 caracteres)."},400);
+      if(name.length<3||name.length>24||username.length<3||!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)||password.length<10||password.length>128)
+        return reply({error:"Informe um nome de conta válido, um e-mail válido e uma senha com pelo menos 10 caracteres."},400);
       const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=? OR lower(username)=?").bind(email,username).first();
-      if(duplicate)return reply({error:"Este e-mail ou nome de usuário já está cadastrado."},409);
+      if(duplicate)return reply({error:"Este e-mail ou nome de conta já está cadastrado."},409);
       try {
         const passwordHash=await hashPassword(password);
         const result=await issueEmailVerification(env,{email,purpose:"register",payload:{name,username,passwordHash}});
@@ -2892,7 +2903,7 @@ export async function onRequest(context) {
       if(!checked.ok)return reply({error:checked.error},400);
       const payload=typeof checked.row.payload==="string"?JSON.parse(checked.row.payload):checked.row.payload;
       const duplicate=await env.DB.prepare("SELECT id FROM users WHERE lower(email)=? OR lower(username)=?").bind(email,String(payload.username||"")).first();
-      if(duplicate)return reply({error:"Este e-mail ou nome de usuário acabou de ser cadastrado. Tente entrar na conta."},409);
+      if(duplicate)return reply({error:"Este e-mail ou nome de conta acabou de ser cadastrado. Tente entrar na conta."},409);
       const id=randomToken(16),now=Date.now();
       await env.DB.prepare("INSERT INTO users (id,name,username,email,password_hash,role,email_verified_at,created_at) VALUES (?,?,?,?,?,?,?,?)")
         .bind(id,payload.name,payload.username,email,payload.passwordHash,"member",now,now).run();
@@ -3216,9 +3227,13 @@ export async function onRequest(context) {
 
     if (path === "/login" && request.method === "POST") {
       if (!(await gateOk(request, env))) return reply({ error: "Acesso bloqueado." }, 403);
-      const b = await body(request); const identity = String(b.identity || "").trim().toLowerCase(); const password = String(b.password || "");
-      const user = await env.DB.prepare("SELECT * FROM users WHERE email=? OR username=?").bind(identity, identity).first();
-      if (!user || !(await verifyPassword(password, user.password_hash))) return reply({ error: "Usuário ou senha incorretos." }, 401);
+      const b = await body(request);
+      const identity = accountUsername(b.identity || b.accountName || "");
+      const password = String(b.password || "");
+      const user = identity.length >= 3
+        ? await env.DB.prepare("SELECT * FROM users WHERE lower(username)=?").bind(identity).first()
+        : null;
+      if (!user || !(await verifyPassword(password, user.password_hash))) return reply({ error: "Nome da conta ou senha incorretos." }, 401);
       return reply({ user: publicUser(user) }, 200, { "set-cookie": await createSession(user.id, env) });
     }
     if (path === "/logout" && request.method === "POST") {
