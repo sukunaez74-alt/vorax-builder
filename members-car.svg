@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 300" role="img" aria-label="Carro esportivo ilustrado para a BLACK ZONE">
+<defs><linearGradient id="body" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e5d8ff"/><stop offset=".45" stop-color="#8d70cf"/><stop offset="1" stop-color="#34344e"/></linearGradient><linearGradient id="glass" x1="0" x2="1"><stop stop-color="#8ce9f0" stop-opacity=".78"/><stop offset="1" stop-color="#252e48"/></linearGradient><linearGradient id="neon" x1="0" x2="1"><stop stop-color="#e99bcc"/><stop offset="1" stop-color="#77dce8"/></linearGradient></defs>
+<ellipse cx="321" cy="249" rx="240" ry="22" fill="#000" opacity=".25"/>
+<path d="M74 202 104 164q16-17 49-24l76-20 74-65q18-16 48-16h82q32 0 56 25l54 58 36 15q17 7 22 27l7 36-25 18H82Z" fill="url(#body)" stroke="#dfcaff" stroke-width="5" stroke-linejoin="round"/>
+<path d="m239 121 67-57q12-10 33-10h81q22 0 38 18l45 49Z" fill="url(#glass)" stroke="#c5c0e7" stroke-width="4" stroke-linejoin="round"/>
+<path d="m337 57-7 64m83-64 30 64" fill="none" stroke="#d7d5f0" stroke-width="4" opacity=".65"/>
+<path d="M81 203q113 14 222 8 143-8 304-3" fill="none" stroke="url(#neon)" stroke-width="5" stroke-linecap="round"/>
+<path d="M94 177h57l-15 17H81m422-25 53 14-4 13h-40" fill="none" stroke="#ffb4d7" stroke-width="8" stroke-linecap="round"/>
+<path d="m172 146 51-14 10-8m250 18 40 10 18 14" fill="none" stroke="#f4efff" stroke-width="3" opacity=".6"/>
+<path d="M105 206h49m321 0h52" stroke="#a9f1f6" stroke-width="5" stroke-linecap="round"/>
+<circle cx="181" cy="211" r="45" fill="#111721" stroke="#8b92a9" stroke-width="7"/><circle cx="181" cy="211" r="25" fill="#6b7190" stroke="#c6c8db" stroke-width="4"/><circle cx="181" cy="211" r="8" fill="#202638"/>
+<path d="m181 185 0 52m-26-26h52m-44-18 36 36m0-36-36 36" stroke="#b8c2db" stroke-width="3" opacity=".7"/>
+<circle cx="476" cy="211" r="45" fill="#111721" stroke="#8b92a9" stroke-width="7"/><circle cx="476" cy="211" r="25" fill="#6b7190" stroke="#c6c8db" stroke-width="4"/><circle cx="476" cy="211" r="8" fill="#202638"/>
+<path d="m476 185 0 52m-26-26h52m-44-18 36 36m0-36-36 36" stroke="#b8c2db" stroke-width="3" opacity=".7"/>
+<path d="m117 162 41-15m370 6 28 18" stroke="#9ee8ed" stroke-width="5" stroke-linecap="round"/>
+<path d="m538 62 10-18 9 18 18 10-18 9-9 18-10-18-18-9Z" fill="#ed9bca"/><path d="m90 70 7-13 7 13 13 7-13 7-7 13-7-13-13-7Z" fill="#86e2eb"/>
+</svg>
