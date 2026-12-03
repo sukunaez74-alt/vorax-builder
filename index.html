@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#090b20">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="description" content="ʙʟᴀᴄᴋ ᴢᴏɴᴇ Estúdio é um painel em português para organizar projetos e bots de Discord, configurar módulos e acompanhar a preparação das suas aplicações.">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="noindex, nofollow">
 <link rel="canonical" href="https://black-zone-estudio.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="ʙʟᴀᴄᴋ ᴢᴏɴᴇ Estúdio">
@@ -28,7 +28,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet">
+
 <title>ʙʟᴀᴄᴋ ᴢᴏɴᴇ Estúdio | Anime Control Studio para Discord</title>
 <style>
 :root{--bg:#080a1c;--panel:rgba(19,22,49,.78);--panel2:rgba(27,31,66,.72);--line:rgba(171,170,255,.16);--muted:#9298bd;--text:#f4f3ff;--violet:#9d79ff;--cyan:#62dff4;--pink:#ff83d0;--green:#65e6b1;--red:#ff7189;--radius:22px}
@@ -480,6 +480,7 @@ h1,h2,h3,h4,.brand-name,.nav-title,.nav-btn,.btn,.caps,.stat-value,.stat-label,.
 <link rel="stylesheet" href="/studio-extra.css?v=3">
 <link rel="stylesheet" href="/studio-dragon.css?v=2">
 <link rel="stylesheet" href="/creator-cyber.css">
+<link rel="stylesheet" href="/members-sprint.css?v=1">
 </head>
 <body>
 <svg class="bz-symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -489,6 +490,28 @@ h1,h2,h3,h4,.brand-name,.nav-title,.nav-btn,.btn,.caps,.stat-value,.stat-label,.
 <symbol id="bz-cat" viewBox="0 0 64 64"><path d="M9 22 16 7l13 10h6L48 7l7 15-3 23-20 13L12 45Z" fill="#25134a" stroke="#b88cff" stroke-width="2.5" stroke-linejoin="round"/><path d="m16 16 10 8-11 4Z M48 16l-10 8 11 4Z" fill="#7a4ad2"/><path d="m17 35 12-4-3 8-9 1Z M47 35l-12-4 3 8 9 1Z" fill="#55e5ff"/><path d="m29 43 3-2 3 2-3 3Z" fill="#f8dfff"/><path d="M32 47q-7 6-12 0 M32 47q7 6 12 0" fill="none" stroke="#d7b1ff" stroke-width="2" stroke-linecap="round"/></symbol>
 <symbol id="bz-rocket" viewBox="0 0 64 64"><path d="M32 5C20 15 19 27 21 40l11 13 11-13C45 27 44 15 32 5Z" fill="#5e2aa7" stroke="#d0a1ff" stroke-width="2.5"/><path d="M32 13c-6 7-7 14-6 22l6 7 6-7c1-8 0-15-6-22Z" fill="#b9f4ff"/><circle cx="32" cy="28" r="5" fill="#4bdcfb"/><path d="m21 33-10 12 11-2 M43 33l10 12-11-2" fill="#8d50e8" stroke="#d0a1ff" stroke-width="2" stroke-linejoin="round"/><path d="M26 49q-2 8 2 11l4-7 4 7q4-4 2-11" fill="#ffad62"/></symbol>
 <symbol id="bz-shield" viewBox="0 0 64 64"><path d="M32 5 53 13v15c0 14-9 23-21 31C20 51 11 42 11 28V13Z" fill="#3b1d79" stroke="#c69aff" stroke-width="2.5" stroke-linejoin="round"/><path d="M32 13 45 18v10c0 9-5 15-13 21-8-6-13-12-13-21V18Z" fill="#7140c6"/><path d="m32 19 3.8 8 8.7 1.2-6.3 6.1 1.5 8.7-7.7-4.1-7.7 4.1 1.5-8.7-6.3-6.1 8.7-1.2Z" fill="#f5e6ff"/></symbol>
+
+<symbol id="bz-racing-fox" viewBox="0 0 64 64">
+ <path d="M8 13 23 20 32 16 41 20 56 13 52 42 32 58 12 42Z" fill="#23163b" stroke="#d7bdff" stroke-width="2.5" stroke-linejoin="round"/>
+ <path d="M13 20 24 26 32 23 40 26 51 20 47 40 32 53 17 40Z" fill="#7651bd"/>
+ <path d="m15 35 13-5 4 5 4-5 13 5-10 10-7 2-7-2Z" fill="#f1eaff"/>
+ <path d="m19 35 8-2-3 5Z M45 35l-8-2 3 5Z" fill="#72d8e8"/>
+ <path d="m29 40 3-2 3 2-3 3Z" fill="#25163e"/>
+ <path d="m32 6 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z" fill="#ed9bca"/>
+ <path d="m8 10 8-5 6 7-10 3m36-5 8-5 2 10-10-2" fill="none" stroke="#ed9bca" stroke-width="2.5" stroke-linejoin="round"/>
+</symbol>
+<symbol id="bz-racing-helmet" viewBox="0 0 64 64">
+ <path d="M8 34a24 24 0 0 1 48 0v10H8Z" fill="#20283a" stroke="#d4b8ff" stroke-width="2.5"/>
+ <path d="M14 34a18 18 0 0 1 36 0v5H14Z" fill="#8b72c7"/>
+ <path d="M16 35q16-18 32 0v5H16Z" fill="#78dce8" opacity=".88"/>
+ <path d="M9 45h47v6H9Z" rx="3" fill="#ed8cbd"/>
+ <path d="m23 16 9-9 9 9" fill="none" stroke="#fff0ff" stroke-width="3" stroke-linecap="round"/>
+ <path d="m32 20 4 5-4 5-4-5Z" fill="#fff0ff"/>
+</symbol>
+<symbol id="bz-drift-star" viewBox="0 0 64 64">
+ <path d="m32 4 8 18 19 2-14 13 4 20-17-10-17 10 4-20L5 24l19-2Z" fill="#6845a8" stroke="#e5ccff" stroke-width="2.5" stroke-linejoin="round"/>
+ <path d="m32 17 4.4 9.5 10.4 1.1-7.8 7.2 2 10.4L32 40l-9 5.2 2-10.4-7.8-7.2 10.4-1.1Z" fill="#9de8ee"/>
+</symbol>
 </svg>
 
 <section id="landingScreen" class="hidden">
@@ -579,7 +602,7 @@ h1,h2,h3,h4,.brand-name,.nav-title,.nav-btn,.btn,.caps,.stat-value,.stat-label,.
 
 <section id="gateScreen" class="hidden">
  <div class="auth-card">
-  <div class="brand"><div class="brand-mark">✦</div><div class="brand-name">ʙʟᴀᴄᴋ ᴢᴏɴᴇ<br><span class="caps">ESTÚDIO</span></div></div>
+  <div class="brand"><div class="brand-mark"><svg class="bz-emoji" aria-hidden="true" viewBox="0 0 64 64"><use href="#bz-racing-fox"></use></svg></div><div class="brand-name">ʙʟᴀᴄᴋ ᴢᴏɴᴇ<br><span class="caps">ESTÚDIO</span></div></div>
   <h1>Entrada principal do estúdio.</h1>
   <p>Digite o código principal para acessar o painel e continuar para sua conta.</p>
   <form id="gateForm">
@@ -659,7 +682,7 @@ h1,h2,h3,h4,.brand-name,.nav-title,.nav-btn,.btn,.caps,.stat-value,.stat-label,.
    
    <button class="nav-btn nav-logout" id="sidebarLogout"><span>⇥</span> Sair da conta</button>
   </div>
-  <div class="sidebar-bottom"><div class="host-card"><strong>✦ Seu espaço de criação</strong><p>Crie projetos e organize os módulos sem cadastrar uma chave de API.</p><button class="btn secondary wide" data-view="bots">Ver meus projetos</button></div></div>
+  <div class="sidebar-bottom"><div class="host-card"><strong><svg class="bz-emoji" aria-hidden="true" viewBox="0 0 64 64"><use href="#bz-racing-helmet"></use></svg> Seu espaço de criação</strong><p>Crie projetos e organize os módulos sem cadastrar uma chave de API.</p><button class="btn secondary wide" data-view="bots">Ver meus projetos</button></div></div>
  </aside>
  <main class="main">
   <header class="topbar"><div class="topbar-left"><button class="btn secondary mobile-menu" id="menuBtn">☰</button><div class="breadcrumb"><span class="breadcrumb-mark">✦</span> ʙʟᴀᴄᴋ ᴢᴏɴᴇ <span class="crumb-slash">/</span> <span id="crumb">Início</span></div></div><div class="top-actions"><label class="dashboard-search"><span>⌕</span><input id="dashboardSearch" type="search" placeholder="Buscar um bot..." aria-label="Buscar bots"><kbd>CTRL K</kbd></label><button class="top-doc-link" data-view="docs">Documentação</button><button class="top-create-btn" data-action="create-bot">＋ Novo bot</button><a class="btn secondary" id="adminBackToApp" href="/app">Painel normal ↗</a><div class="user-chip"><div class="avatar" id="avatar">B</div><span id="userLabel" class="user-email">Conta</span></div><button class="btn ghost top-logout" id="logoutBtn">Sair</button></div></header>
